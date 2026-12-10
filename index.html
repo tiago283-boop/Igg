@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#2f4a6d">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>Levantamento IGG – Treliça e Patologias</title>
 <style>
-:root{--tx:#1f1a24;--mu:#6b6475;--ln:#ddd6e6;--bg:#ffffff;--soft:#f5f0fa;--sel:#5b2a86;--pu:#5b2a86;--pu2:#efe6f7;--ok:#1e7d32;--warn:#b26a00;--err:#b00020}
+:root{--tx:#1d232b;--mu:#66707c;--ln:#d9dee5;--bg:#ffffff;--soft:#f3f5f8;--sel:#2f4a6d;--pu:#2f4a6d;--pu2:#e8eef5;--ok:#1e7d32;--warn:#b26a00;--err:#b00020}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
 header{position:sticky;top:0;z-index:5;background:#fff;border-bottom:3px solid var(--pu);padding:8px 12px;display:flex;align-items:center;gap:8px}
@@ -72,11 +72,29 @@ details summary{cursor:pointer;font-size:13px;color:var(--mu);margin-top:6px}
 .leg td{padding:3px 4px;font-size:12px}
 .chk{display:flex;gap:8px;align-items:center;font-size:14px}
 .chk input{width:22px;height:22px}
+.mrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid var(--soft);font-size:14px}
+.mrow select{max-width:90px}
+.pvw{overflow:auto;max-height:340px;border:1px solid var(--ln);border-radius:8px;margin-top:6px}
+table.pv{font-size:10px;border-collapse:collapse;width:auto}
+table.pv th,table.pv td{border:1px solid var(--ln);padding:2px 4px;white-space:nowrap;min-width:34px;max-width:110px;overflow:hidden;text-transform:none}
+table.pv th{background:var(--soft);position:sticky;top:0}
+table.pv th.mp{background:var(--pu2);color:var(--pu)}
+table.pv th i{font-style:normal;font-weight:400}
+table.pv tr.fr td{border-top:2px solid var(--pu)}
+table.pv td.dt{background:var(--pu2)}
+table.pv td.hd{background:#fff3cd;font-weight:700}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:30;display:none;align-items:center;justify-content:center;padding:12px}
+.modal.on{display:flex}
+.modal .box{background:#fff;border-radius:14px;padding:12px;max-width:560px;width:100%;max-height:92vh;overflow:auto}
+.modal img{width:100%;border-radius:8px;display:block;margin-bottom:8px}
+.thumbs img{cursor:pointer}
+.opt{display:flex;gap:8px;align-items:flex-start;font-size:14px;margin:4px 0}
+.opt input{width:20px;height:20px;margin-top:1px}
 </style>
 </head>
 <body>
 <header>
-  <h1><span class="brand">Consórcio Latitude</span>Levantamento IGG <span class="muted">· DNIT 006/2003</span></h1>
+  <h1><span class="brand" id="brandTxt" style="display:none"></span>Levantamento IGG <span class="muted">· DNIT 006/2003</span></h1>
   <span id="gpsChip" class="chip">GPS…</span>
   <span id="dbChip" class="chip">…</span>
 </header>
@@ -116,6 +134,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--mu);margin-top:6px}
       <div><label for="tri">TRI – trilha interna</label><input id="tri" type="text" inputmode="decimal" autocomplete="off"></div>
       <div><label for="tre">TRE – trilha externa</label><input id="tre" type="text" inputmode="decimal" autocomplete="off"></div>
     </div>
+    <div class="muted" style="margin-top:6px">Digite sem vírgula, do jeito que deve sair na planilha (ex.: leitura 1,2 → digite 12).</div>
   </div>
 
   <div class="card">
@@ -139,7 +158,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--mu);margin-top:6px}
     </div>
     <input id="fotoCam" type="file" accept="image/*" capture="environment" class="fin">
     <input id="fotoGal" type="file" accept="image/*" multiple class="fin">
-    <div class="muted">A foto recebe legenda com km, faixa, data e GPS.</div>
+    <div class="muted">A foto recebe legenda com km, faixa, data e GPS (e o logo, se carregado em Trecho). Toque na foto para editar a legenda.</div>
     <div class="thumbs" id="thumbs"></div>
   </div>
 
@@ -182,10 +201,21 @@ details summary{cursor:pointer;font-size:13px;color:var(--mu);margin-top:6px}
       <div><label>Sentido</label><select data-c="sentido"><option value="">–</option><option>Crescente</option><option>Decrescente</option></select></div>
       <div><label>Pista</label><select data-c="pistaTipo"><option value="">–</option><option>Simples</option><option>Dupla</option></select></div>
       <div><label>Avaliador</label><input data-c="avaliador" type="text"></div>
+      <div><label>Empresa (topo do app e legenda)</label><input data-c="empresa" type="text" placeholder="opcional"></div>
       <div><label>Espaçamento (m)</label><input data-c="passo" type="text" inputmode="numeric"></div>
     </div>
-    <div style="margin-top:10px" class="chk"><input type="checkbox" data-c="repetir" id="cRep"><label for="cRep" style="margin:0;font-size:14px;color:var(--tx)">Repetir S.T., Pista e Acostamento da estação anterior</label></div>
-    <div class="muted" style="margin-top:6px">Defeitos, flechas, observações e fotos sempre começam em branco em cada estação.</div>
+    <div style="margin-top:10px" class="chk"><input type="checkbox" data-c="repetir2" id="cRep"><label for="cRep" style="margin:0;font-size:14px;color:var(--tx)">Repetir S.T., Pista e Acostamento da estação anterior (deixe desmarcado para cada estação começar toda em branco)</label></div>
+    <div class="muted" style="margin-top:6px">Ao mudar de estação, defeitos, flechas, observações e fotos começam sempre em branco (sem cor). S.T., Pista e Acostamento só vêm marcados se a opção acima estiver ligada. A faixa D/E continua alternando sozinha.</div>
+  </div>
+  <div class="card cfg">
+    <h3>Fotos: logo e legenda</h3>
+    <div class="muted">Carregue o logo que vai nas fotos (DNIT, da sua empresa ou outro). Use PNG com fundo transparente, se tiver.</div>
+    <div class="row" id="logoPrev"></div>
+    <div class="row"><label class="btn dark" style="margin:0">Carregar logo<input id="logoFile" type="file" accept="image/*" hidden></label><button class="btn red" id="logoDel">Remover logo</button></div>
+    <div><label>Posição do logo</label><select data-c="logoPos"><option value="sd">Canto superior direito</option><option value="se">Canto superior esquerdo</option><option value="leg">Junto da legenda (embaixo)</option></select></div>
+    <div><label>Linha extra fixa na legenda (opcional)</label><input data-c="legExtra" type="text" placeholder="ex.: Contrato nº 00/2026 – Supervisão"></div>
+    <div class="chk"><input type="checkbox" data-c="legPerguntar" id="cLeg"><label for="cLeg" style="margin:0;font-size:14px;color:var(--tx)">Abrir a legenda para editar assim que tirar cada foto</label></div>
+    <div class="muted" style="margin-top:6px">A legenda automática traz km, faixa, data, hora e GPS. Para mudar o texto de uma foto, toque nela na aba Campo.</div>
   </div>
   <div class="card">
     <h3>Como funciona</h3>
@@ -193,7 +223,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--mu);margin-top:6px}
       • Tudo fica salvo neste celular, sem internet. Cada alteração é gravada na hora.<br>
       • A cada estação, use <b>Salvar e ir para a próxima</b>. O km avança 20 m e a faixa alterna (D/E); dá para trocar a faixa tocando.<br>
       • No fim do dia, vá em <b>Exportar</b> e salve o <b>backup</b>. Ele também serve para juntar o levantamento de outra pessoa.<br>
-      • A planilha Excel sai no mesmo padrão do modelo ANEXO IV - IGG (uma aba a cada 10 km, 25 linhas por folha).
+      • A planilha Excel sai no padrão ANEXO IV - IGG (uma aba a cada 10 km, 25 linhas por folha) ou no modelo da sua empresa, carregado em Exportar.
     </div>
   </div>
 </section>
@@ -201,11 +231,19 @@ details summary{cursor:pointer;font-size:13px;color:var(--mu);margin-top:6px}
 <!-- ============ EXPORTAR ============ -->
 <section id="v-export" class="view">
   <div class="card">
-    <h3>Planilha Excel (modelo ANEXO IV – IGG)</h3>
-    <div class="muted">Sai no mesmo padrão da planilha modelo: mesmo cabeçalho, formatação e abas a cada 10 km (ANEXO IV - IGG, A-IV - IGG KM 10, KM 20…).</div>
+    <h3>Planilha Excel</h3>
+    <div class="opt"><input type="radio" name="xmod" id="xPadrao" checked><label for="xPadrao">Padrão ANEXO IV – IGG (DNIT 006/2003), abas a cada 10 km</label></div>
+    <div class="opt"><input type="radio" name="xmod" id="xModelo" disabled><label for="xModelo">Modelo da empresa (carregado abaixo)</label></div>
     <div class="row"><button class="btn dark" id="bXlsx">⬇ Baixar Excel</button><button class="btn" id="bXlsxShare">Compartilhar Excel</button></div>
     <div class="muted" style="margin-top:8px">Planilha de apoio, separada do modelo: coordenadas GPS, nomes das fotos e cálculo do IGG para conferência.</div>
     <div class="row"><button class="btn" id="bApoio">⬇ Baixar planilha de apoio</button></div>
+  </div>
+  <div class="card">
+    <h3>Modelo de planilha da empresa</h3>
+    <div class="muted">Cada empresa tem o seu modelo. Envie aqui a planilha modelo (.xlsx, em branco ou com um exemplo): o app lê o arquivo, encontra as colunas e passa a preencher os dados nele, mantendo o layout, as cores e o logo do arquivo.</div>
+    <div id="modStatus" class="muted" style="margin-top:6px;color:var(--tx)"></div>
+    <div class="row"><label class="btn dark" style="margin:0">⬆ Carregar modelo (.xlsx)<input id="modFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label></div>
+    <div class="row" id="modBtns" style="display:none"><button class="btn" id="modEdit">Conferir / ajustar colunas</button><button class="btn red" id="modDel">Remover modelo</button></div>
   </div>
   <div class="card">
     <h3>Backup (passar dados / segurança)</h3>
@@ -237,7 +275,39 @@ details summary{cursor:pointer;font-size:13px;color:var(--mu);margin-top:6px}
     <div class="row"><input id="delTxt" type="text" placeholder="digite APAGAR" style="max-width:180px"><button class="btn red" id="bWipe">Apagar tudo</button></div>
   </div>
 </section>
+
+<!-- ============ MODELO (ajuste de colunas) ============ -->
+<section id="v-modelo" class="view">
+  <div class="card">
+    <h3>Ajustar o modelo</h3>
+    <div class="muted">O app encontrou as colunas pelo nome no cabeçalho. Confira na prévia: colunas em azul recebem dados, a linha com borda é a primeira linha de dados e as células amarelas recebem o cabeçalho. Corrija o que precisar e toque em Salvar.</div>
+    <div class="grid2" style="margin-top:8px">
+      <div><label class="muted">Aba do modelo</label><select id="mSheet"></select></div>
+      <div><label class="muted">Marca dos defeitos</label><input id="mMarca" type="text" value="X"></div>
+      <div><label class="muted">Primeira linha de dados</label><input id="mFirst" type="number" min="1"></div>
+      <div><label class="muted">Linhas da tabela por página</label><input id="mLinhas" type="number" min="1"></div>
+      <div><label class="muted">Páginas dentro da mesma aba</label><input id="mBlocos" type="number" min="1"></div>
+      <div><label class="muted">Distância entre páginas (linhas)</label><input id="mPer" type="number" min="0"></div>
+    </div>
+    <div class="muted" style="margin-top:4px">Quando a aba enche, o app cria outra aba igual ao modelo.</div>
+    <div class="pvw" id="mPrev"></div>
+    <div class="row"><button class="btn" id="mDetect">Detectar de novo</button><button class="btn" id="mTest">⬇ Gerar planilha de teste</button></div>
+  </div>
+  <div class="card"><h3>Colunas da tabela</h3><div id="mCols"></div>
+    <details><summary>Colunas dos defeitos (uma por defeito)</summary><div id="mDefs"></div></details></div>
+  <div class="card"><h3>Cabeçalho (célula, ex.: C5)</h3>
+    <div class="muted">Se a célula já tiver um rótulo terminado em “:” (ex.: “Sentido:”), o valor é escrito depois dele.</div><div id="mHead"></div></div>
+  <div class="row" style="justify-content:space-between"><button class="btn" id="mBack">Voltar</button><button class="btn dark" id="mSave">Salvar modelo</button></div>
+</section>
 </main>
+
+<div class="modal" id="capBox"><div class="box">
+  <h3 style="margin:0 0 8px;font-size:14px;color:var(--pu)">Legenda da foto</h3>
+  <img id="capImg" alt="foto">
+  <textarea id="capTxt" rows="4"></textarea>
+  <div class="muted" id="capNote" style="margin-top:4px"></div>
+  <div class="row" style="justify-content:space-between"><button class="btn" id="capAuto">Legenda automática</button><span><button class="btn" id="capCancel">Cancelar</button> <button class="btn dark" id="capSave">Salvar</button></span></div>
+</div></div>
 
 <nav>
   <button data-v="campo" class="on">Campo</button>
@@ -532,6 +602,289 @@ function buildApoio(recs,cfg,photoNames){
   sheets.push(z);
   return buildWorkbook(sheets);
 }
+
+/* ================= MODELO DE PLANILHA DA EMPRESA ================= */
+function u16(u,p){return u[p]|(u[p+1]<<8);}
+function u32(u,p){return (u[p]|(u[p+1]<<8)|(u[p+2]<<16)|(u[p+3]<<24))>>>0;}
+function inflateRaw(u8){
+  if(typeof DecompressionStream==='undefined') return Promise.reject(new Error('Este navegador não consegue abrir .xlsx. Atualize o Chrome.'));
+  var ds=new DecompressionStream('deflate-raw'), w=ds.writable.getWriter(); w.write(u8); w.close();
+  return new Response(ds.readable).arrayBuffer().then(function(ab){return new Uint8Array(ab)});
+}
+function readZip(u8){
+  var e=-1; for(var i=u8.length-22;i>=Math.max(0,u8.length-70000);i--){ if(u32(u8,i)===0x06054b50){e=i;break;} }
+  if(e<0) return Promise.reject(new Error('Arquivo não é um .xlsx válido'));
+  var n=u16(u8,e+10), p=u32(u8,e+16), dec=new TextDecoder(), out={}, jobs=[];
+  for(var k=0;k<n;k++){
+    if(u32(u8,p)!==0x02014b50) break;
+    var meth=u16(u8,p+10), csz=u32(u8,p+20), nl=u16(u8,p+28), el=u16(u8,p+30), cl=u16(u8,p+32), lho=u32(u8,p+42);
+    var name=dec.decode(u8.subarray(p+46,p+46+nl));
+    var st=lho+30+u16(u8,lho+26)+u16(u8,lho+28), data=u8.subarray(st,st+csz);
+    if(!/\/$/.test(name)){
+      (function(name,meth,data){
+        if(meth===0) out[name]=data.slice();
+        else if(meth===8) jobs.push(inflateRaw(data).then(function(d){out[name]=d;}));
+        else jobs.push(Promise.reject(new Error('Compactação não suportada no arquivo')));
+      })(name,meth,data);
+    }
+    p+=46+nl+el+cl;
+  }
+  return Promise.all(jobs).then(function(){return out;});
+}
+var TD=new TextDecoder(), TE=new TextEncoder();
+function ztxt(files,name){ return files[name]?TD.decode(files[name]):null; }
+function xunesc(s){ return String(s).replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,function(m,n){return String.fromCharCode(+n)}).replace(/&#x([0-9a-f]+);/gi,function(m,n){return String.fromCharCode(parseInt(n,16))}).replace(/&amp;/g,'&'); }
+function attr(a,k){ var m=new RegExp('(?:^|\\s)'+k.replace(':','\\:')+'="([^"]*)"').exec(a); return m?xunesc(m[1]):null; }
+function resolvePath(baseDir,t){
+  if(t.charAt(0)==='/') return t.slice(1);
+  var parts=(baseDir?baseDir.split('/'):[]).concat(t.split('/')), o=[];
+  parts.forEach(function(x){ if(x==='..') o.pop(); else if(x&&x!=='.') o.push(x); });
+  return o.join('/');
+}
+function relsOf(files,part){
+  var d=part.lastIndexOf('/'), dir=part.slice(0,d), rp=dir+'/_rels/'+part.slice(d+1)+'.rels', x=ztxt(files,rp), out=[];
+  if(!x) return {path:rp,list:out,xml:null};
+  x.replace(/<Relationship\b([^>]*?)\/?>/g,function(m,a){ var tm=attr(a,'TargetMode'), t=attr(a,'Target');
+    out.push({id:attr(a,'Id'),type:attr(a,'Type')||'',target:t,ext:tm==='External',path:tm==='External'?null:resolvePath(dir,t),raw:m}); return m; });
+  return {path:rp,list:out,xml:x};
+}
+function wbInfo(files){
+  var wb=ztxt(files,'xl/workbook.xml'); if(!wb) throw new Error('Arquivo não é uma planilha do Excel (.xlsx)');
+  var rels=relsOf(files,'xl/workbook.xml'), byId={}; rels.list.forEach(function(r){byId[r.id]=r;});
+  var sheets=[]; wb.replace(/<sheet\b([^>]*?)\/?>/g,function(m,a){ var rid=attr(a,'r:id'), r=byId[rid]; if(r) sheets.push({name:attr(a,'name'),rid:rid,path:r.path,sheetId:+attr(a,'sheetId')}); return m; });
+  var ss=[], sx=ztxt(files,'xl/sharedStrings.xml');
+  if(sx) sx.replace(/<si\b[^>]*>([\s\S]*?)<\/si>/g,function(m,b){ var t=''; b.replace(/<rPh\b[\s\S]*?<\/rPh>/g,'').replace(/<t\b[^>]*>([\s\S]*?)<\/t>/g,function(mm,tt){t+=xunesc(tt);return mm;}); ss.push(t); return m; });
+  return {wb:wb,rels:rels,sheets:sheets,ss:ss};
+}
+var RE_ROW=/<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g, RE_C=/<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
+function refRC(ref){ var m=/^([A-Z]+)(\d+)$/.exec(String(ref||'').toUpperCase().replace(/\$/g,'')); return m?{r:+m[2],c:colI(m[1])}:null; }
+function parseGrid(xml,ss){
+  var g={rows:{},maxR:0,maxC:0,merges:[]}, lastR=0;
+  var sd=/<sheetData\b[^>]*>([\s\S]*?)<\/sheetData>/.exec(xml), body=sd?sd[1]:'';
+  body.replace(RE_ROW,function(m,ra,inner){
+    var r=+attr(ra,'r')||lastR+1; lastR=r; var row=g.rows[r]={}, lastC=0;
+    if(inner) inner.replace(RE_C,function(mc,ca,ci){
+      var rc=refRC(attr(ca,'r')), c=rc?rc.c:lastC+1; lastC=c;
+      var t=attr(ca,'t'), v=/<v>([\s\S]*?)<\/v>/.exec(ci||''), txt='';
+      if(t==='s'&&v) txt=ss[+v[1]]||''; else if(t==='inlineStr'){ (ci||'').replace(/<t\b[^>]*>([\s\S]*?)<\/t>/g,function(a,b){txt+=xunesc(b);return a;}); } else if(v) txt=xunesc(v[1]);
+      row[c]={t:txt,s:attr(ca,'s'),f:/<f\b/.test(ci||'')}; if(c>g.maxC)g.maxC=c; return mc; });
+    if(r>g.maxR) g.maxR=r; return m; });
+  xml.replace(/<mergeCell\b[^>]*ref="([A-Z]+\d+):([A-Z]+\d+)"/g,function(m,a,b){ var p=refRC(a),q=refRC(b); g.merges.push([p.r,p.c,q.r,q.c]); return m; });
+  return g;
+}
+function gtext(g,r,c){ var row=g.rows[r]; return row&&row[c]?row[c].t:''; }
+function mergeOf(g,r,c){ for(var i=0;i<g.merges.length;i++){ var m=g.merges[i]; if(r>=m[0]&&r<=m[2]&&c>=m[1]&&c<=m[3]) return m; } return null; }
+function normT(s){ return String(s||'').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9 ]/g,' ').replace(/\s+/g,' ').trim(); }
+
+/* campos que podem ir para a tabela */
+var MF=[
+ {k:'km',n:'KM',lab:['KM','ESTACA','KM ESTACA','ESTACA KM','EST','KM EST']},
+ {k:'faixa',n:'Faixa',lab:['FAIXA','LADO']},
+ {k:'st',n:'S.T.',lab:['S T','ST','SECAO','SECAO TERRAPLENAGEM','SECAO DE TERRAPLENAGEM']},
+ {k:'pista',n:'Pista (tipo de revestimento)',lab:['TIPO','REVESTIMENTO','TIPO REVESTIMENTO','PISTA']},
+ {k:'ok',n:'OK (sem defeitos)',lab:['OK']},
+ {k:'defs',n:'Defeitos (todos numa célula)',lab:['DEFEITOS','PATOLOGIAS']},
+ {k:'tri',n:'Flecha TRI',lab:['TRI']},
+ {k:'tre',n:'Flecha TRE',lab:['TRE']},
+ {k:'acTipo',n:'Acostamento – tipo',lab:['TIPO']},
+ {k:'acEstado',n:'Acostamento – estado',lab:['ESTADO']},
+ {k:'acDegrau',n:'Acostamento – degrau',lab:['DEGRAU','DEGRAU CM']},
+ {k:'obs',n:'Observações',lab:['OBSERVACOES','OBSERVACAO','OBS']},
+ {k:'data',n:'Data da estação',lab:['DATA']},
+ {k:'lat',n:'Latitude',lab:['LATITUDE','LAT']},
+ {k:'lon',n:'Longitude',lab:['LONGITUDE','LONG','LON']},
+ {k:'fotos',n:'Nomes das fotos',lab:['FOTO','FOTOS']}
+];
+/* campos do cabeçalho */
+var MH=[
+ {k:'rodovia',n:'Rodovia',lab:['RODOVIA']},{k:'subtrecho',n:'Subtrecho',lab:['SUBTRECHO','SEGMENTO']},
+ {k:'kmIni',n:'km inicial',lab:['KM INICIAL','KM INICIO','INICIO']},{k:'kmFim',n:'km final',lab:['KM FINAL','KM FIM']},
+ {k:'ext',n:'Extensão',lab:['EXTENSAO']},{k:'snvIni',n:'Código SNV inicial',lab:['CODIGO SNV INICIAL','SNV INICIAL']},
+ {k:'snvFim',n:'Código SNV final',lab:['CODIGO SNV FINAL','SNV FINAL']},{k:'sentido',n:'Sentido',lab:['SENTIDO']},
+ {k:'pistaTipo',n:'Pista (simples/dupla)',lab:['PISTA']},{k:'dataFolha',n:'Data',lab:['DATA']},
+ {k:'avaliador',n:'Avaliador',lab:['AVALIADOR','RESPONSAVEL','TECNICO']},{k:'folha',n:'Nº da folha',lab:['FOLHA']}
+];
+
+function detectMap(g){
+  var codes={}; DEFS.forEach(function(d){codes[d.c]=1;});
+  var best=0,hr=0;
+  for(var r=1;r<=Math.min(g.maxR,80);r++){ var row=g.rows[r]||{}, n=0; for(var c in row){ if(codes[normT(row[c].t).replace(/ /g,'')]) n++; } if(n>best){best=n;hr=r;} }
+  if(!hr){ // sem códigos: linha com mais rótulos conhecidos
+    for(var r2=1;r2<=Math.min(g.maxR,80);r2++){ var row2=g.rows[r2]||{}, n2=0; for(var c2 in row2){ var t=normT(row2[c2].t); MF.forEach(function(f){ if(f.lab.indexOf(t)>=0) n2++; }); } if(n2>best){best=n2;hr=r2;} }
+  }
+  var map={cols:{},head:{},first:hr?hr+1:1,linhas:25,marca:'X',sheet:0};
+  if(!hr) return map;
+  var top=Math.max(1,hr-4), used={};
+  var usedCell={};
+  DEFS.forEach(function(d){ for(var r=top;r<=hr;r++){ var row=g.rows[r]||{}; for(var c in row){ if(normT(row[c].t).replace(/ /g,'')===d.c && !used[c]){ map.cols['def_'+d.c]=+c; used[c]=1; usedCell[r+':'+c]=1; return; } } } });
+  var tipoSeen=0;
+  MF.forEach(function(f){ if(f.k==='acTipo') return;
+    var found=null, foundR=0;
+    for(var r=top;r<=hr&&!found;r++){ var row=g.rows[r]||{}; var cs=Object.keys(row).map(Number).sort(function(a,b){return a-b});
+      for(var i=0;i<cs.length;i++){ var c=cs[i]; if(used[c]) continue; var t=normT(row[c].t);
+        if(f.lab.indexOf(t)>=0 || (f.k==='km'&&r>=hr-2&&/\bKM\b/.test(t)&&t.length<=14)){ found=c; foundR=r; break; } } }
+    if(found){ map.cols[f.k]=found; used[found]=1; usedCell[foundR+':'+found]=1; }
+  });
+  // segundo "TIPO" (à direita) = acostamento
+  for(var r3=top;r3<=hr;r3++){ var row3=g.rows[r3]||{}; Object.keys(row3).map(Number).sort(function(a,b){return a-b}).forEach(function(c){ if(!used[c] && /^TIPO/.test(normT(row3[c].t)) && !map.cols.acTipo && (!map.cols.pista||c>map.cols.pista)){ map.cols.acTipo=c; used[c]=1; usedCell[r3+':'+c]=1; } }); }
+  // primeira linha de dados: abaixo do cabeçalho e de células mescladas do rótulo KM
+  var first=hr+1;
+  if(map.cols.km){ for(var r4=top;r4<=hr;r4++){ var mg=mergeOf(g,r4,map.cols.km); if(mg&&mg[2]+1>first) first=mg[2]+1; } }
+  var mapped=Object.keys(map.cols).map(function(k){return map.cols[k]});
+  for(var guard=0;guard<3;guard++){ var row5=g.rows[first]||{}, txt=false, kmNum=map.cols.km&&row5[map.cols.km]&&row5[map.cols.km].t!==''&&!isNaN(+row5[map.cols.km].t);
+    mapped.forEach(function(c){ if(row5[c]&&row5[c].t!=='') txt=true; }); if(txt&&!kmNum) first++; else break; }
+  map.first=first;
+  // tamanho da tabela: linhas seguidas que existem na coluna do KM
+  var kc=map.cols.km||mapped[0], n=0; if(kc){ while(n<2000 && g.rows[first+n] && g.rows[first+n][kc]) n++; }
+  map.linhas=n>0?n:25;
+  // páginas repetidas dentro da mesma aba (mesmo cabeçalho mais abaixo)
+  function sig(r){ var row=g.rows[r]||{}; return Object.keys(row).sort().map(function(c){return c+'='+normT(row[c].t)}).filter(function(x){return !/=$/.test(x)}).join('|'); }
+  var sg=sig(hr), reps=[]; if(sg) for(var rr=first+map.linhas;rr<=g.maxR;rr++){ if(sig(rr)===sg) reps.push(rr); }
+  map.offs=[0].concat(reps.map(function(x){return x-hr}));
+  map.blocos=map.offs.length; map.periodo=map.offs.length>1? map.offs[map.offs.length-1]-map.offs[map.offs.length-2] : 0;
+  // cabeçalho
+  var usedH={};
+  MH.forEach(function(h){
+    for(var r=1;r<first;r++){ var row=g.rows[r]||{}; var cs=Object.keys(row).map(Number).sort(function(a,b){return a-b});
+      for(var i=0;i<cs.length;i++){ var c=cs[i], t=normT(row[c].t), key=r+':'+c; if(usedH[key]||usedCell[key]) continue;
+        var ok=h.lab.some(function(l){ return t===l || t.indexOf(l+' ')===0; }); if(!ok) continue;
+        usedH[key]=1; var raw=String(row[c].t||''), mg=mergeOf(g,r,c), nc=(mg?mg[3]:c)+1, right=gtext(g,r,nc), rn=normT(right);
+        var rightIsLabel=/:\s*$/.test(right) || MH.some(function(x){ return x.lab.some(function(l){return rn===l||rn.indexOf(l+' ')===0}); });
+        map.head[h.k]= (/:\s*\S/.test(raw) || (right!=='' && rightIsLabel)) ? colN(c)+r : colN(nc)+r; return; } }
+  });
+  return map;
+}
+
+function mapValue(rec,k,marca,names){
+  switch(k){
+    case 'km': return rec.m/1000;
+    case 'faixa': return rec.faixa||'';
+    case 'st': return rec.st||''; case 'pista': return rec.pista||'';
+    case 'ok': return rec.ok?marca:'';
+    case 'defs': return DEFS.filter(function(d){return rec.def&&rec.def[d.c]}).map(function(d){return d.c}).join(' ');
+    case 'tri': case 'tre': case 'acDegrau': var n=num(rec[k]); return n===null?(rec[k]||''):n;
+    case 'acTipo': return rec.acTipo||''; case 'acEstado': return rec.acEstado||'';
+    case 'obs': return rec.obs||''; case 'data': return rec.ts?dataBR(rec.ts).replace(/-/g,'/'):'';
+    case 'lat': return rec.lat==null?'':Math.round(rec.lat*1e6)/1e6; case 'lon': return rec.lon==null?'':Math.round(rec.lon*1e6)/1e6;
+    case 'fotos': return (names&&names[rec.id]||[]).join('; ');
+  }
+  if(k.indexOf('def_')===0) return (rec.def&&rec.def[k.slice(4)])?marca:'';
+  return '';
+}
+function cellXml(ref,s,v){
+  var sa=s!=null?' s="'+s+'"':'';
+  if(v===null||v===undefined||v==='') return '<c r="'+ref+'"'+sa+'/>';
+  if(typeof v==='number'&&isFinite(v)) return '<c r="'+ref+'"'+sa+'><v>'+v+'</v></c>';
+  return '<c r="'+ref+'"'+sa+' t="inlineStr"><is><t xml:space="preserve">'+xe(v)+'</t></is></c>';
+}
+/* grava valores {r:{c:valor}} na aba, mantendo o resto do arquivo igual */
+function writeCells(xml,sets,tplRow,dTo,isData){
+  var sd=/(<sheetData\b[^>]*>)([\s\S]*?)(<\/sheetData>)|<sheetData\b[^>]*\/>/.exec(xml);
+  var body=sd&&sd[2]?sd[2]:'', rows=[], byR={}, lastR=0;
+  body.replace(RE_ROW,function(m,ra,inner){ var r=+attr(ra,'r')||lastR+1; lastR=r; var o={r:r,a:ra,inner:inner,xml:m}; rows.push(o); byR[r]=o; return m; });
+  var tpl=byR[tplRow];
+  var tplS={}; if(tpl&&tpl.inner){ var lc=0; tpl.inner.replace(RE_C,function(mc,ca){ var rc=refRC(attr(ca,'r')),c=rc?rc.c:lc+1; lc=c; tplS[c]=attr(ca,'s'); return mc; }); }
+  Object.keys(sets).forEach(function(rs){ var r=+rs, o=byR[r];
+    if(!o){ var a=(tpl&&(isData?isData(r):(r>=tplRow&&r<=(dTo||1e9))))?tpl.a.replace(/\s(r|spans)="[^"]*"/g,''):''; o={r:r,a:' r="'+r+'"'+a,inner:'',xml:null}; rows.push(o); byR[r]=o; }
+    var cells={}, lc=0;
+    (o.inner||'').replace(RE_C,function(mc,ca){ var rc=refRC(attr(ca,'r')),c=rc?rc.c:lc+1; lc=c; cells[c]={s:attr(ca,'s'),x:rc?mc:mc.replace(/^<c\b/,'<c r="'+colN(c)+r+'"'),t:''}; return mc; });
+    var set=sets[rs], useT=isData?isData(r):(r>=tplRow&&r<=(dTo||1e9));
+    Object.keys(set).forEach(function(cs){ var c=+cs, v=set[cs], old=cells[c], s=old?old.s:(useT&&tplS[c]!=null?tplS[c]:null);
+      if(v&&typeof v==='object'&&v.append){ v=v.append; }
+      cells[c]={s:s,x:cellXml(colN(c)+r,s,v)}; });
+    var cks=Object.keys(cells).map(Number).sort(function(a,b){return a-b});
+    o.a=o.a.replace(/\s(spans)="[^"]*"/g,'');
+    o.xml='<row'+o.a+'>'+cks.map(function(c){return cells[c].x}).join('')+'</row>';
+  });
+  rows.sort(function(a,b){return a.r-b.r});
+  var nb=rows.map(function(o){return o.xml}).join('');
+  if(sd&&sd[1]) xml=xml.replace(sd[0],sd[1]+nb+sd[3]); else if(sd) xml=xml.replace(sd[0],'<sheetData>'+nb+'</sheetData>');
+  return xml.replace(/<dimension\b[^>]*\/>/,'');
+}
+
+/* gera o .xlsx no modelo da empresa */
+function buildFromModel(MOD,recs,cfg,names){
+  return readZip(MOD.bytes).then(function(files){
+    var info=wbInfo(files), map=MOD.map, sh=info.sheets[map.sheet||0]; if(!sh) throw new Error('Aba do modelo não encontrada');
+    var ss=info.ss, baseXml=ztxt(files,sh.path), grid=parseGrid(baseXml,ss);
+    var N=Math.max(1,+map.linhas||25), first=Math.max(1,+map.first||1), marca=map.marca||'X';
+    var per=Math.max(0,+map.periodo||0), B=per>0?Math.max(1,+map.blocos||1):1, CAP=N*B, offs=(map.offs&&map.offs.length?map.offs:[0]);
+    function offOf(b){ if(b<offs.length) return offs[b]; return offs[offs.length-1]+(b-offs.length+1)*per; }
+    var sorted=recs.slice().sort(function(a,b){return a.m-b.m}), pages=[], nPag=Math.max(1,Math.ceil(sorted.length/N));
+    for(var i=0;i<sorted.length;i+=CAP) pages.push(sorted.slice(i,i+CAP)); if(!pages.length) pages.push([]);
+    var kmI=num(cfg.kmIni), kmF=num(cfg.kmFim);
+    var hv={rodovia:cfg.rodovia||'',subtrecho:cfg.subtrecho||'',kmIni:kmI===null?'':kmI,kmFim:kmF===null?'':kmF,ext:(kmI!==null&&kmF!==null)?Math.round((kmF-kmI)*1000)/1000:'',
+      snvIni:cfg.snvIni||'',snvFim:cfg.snvFim||'',sentido:cfg.sentido||'',pistaTipo:cfg.pistaTipo||'',avaliador:cfg.avaliador||''};
+    var keys=Object.keys(map.cols).filter(function(k){return map.cols[k]});
+    function sheetXml(pg,pi){
+      var sets={};
+      for(var b=0;b<B;b++){
+        var off=offOf(b), blk=pg.slice(b*N,b*N+N);
+        for(var j=0;j<N;j++){ var r=first+off+j, rec=blk[j], row=sets[r]={};
+          keys.forEach(function(k){ row[map.cols[k]] = rec? mapValue(rec,k,marca,names) : ''; }); }
+        if(b>0&&!blk.length) continue;
+        var dts=blk.map(function(z){return z.ts}).filter(Boolean), gp=pi*B+b+1;
+        var vals=Object.assign({},hv,{dataFolha:dts.length?dataBR(Math.min.apply(null,dts)).replace(/-/g,'/'):'',folha:gp+'/'+nPag});
+        Object.keys(map.head||{}).forEach(function(k){ var rc=refRC(map.head[k]); if(!rc) return; var v=vals[k]; if(v===undefined) return;
+          var rr=rc.r+off; if(b>0 && normT(gtext(grid,rr,rc.c))!==normT(gtext(grid,rc.r,rc.c))) return;
+          var old=gtext(grid,rr,rc.c); if(old && old.indexOf(':')>=0) v=old.slice(0,old.indexOf(':')+1)+' '+v;
+          (sets[rr]=sets[rr]||{})[rc.c]=v; });
+      }
+      return writeCells(baseXml,sets,first,first+N-1,function(r){ for(var b=0;b<B;b++){ var q=r-first-offOf(b); if(q>=0&&q<N) return true; } return false; });
+    }
+    var out={}; Object.keys(files).forEach(function(k){out[k]=files[k];});
+    var ct=ztxt(files,'[Content_Types].xml'), wb=info.wb, wrels=info.rels.xml;
+    // remove calcChain (evita aviso de reparo) e recalcula ao abrir
+    if(out['xl/calcChain.xml']){ delete out['xl/calcChain.xml']; ct=ct.replace(/<Override\b[^>]*PartName="\/xl\/calcChain\.xml"[^>]*\/>/,''); wrels=wrels.replace(/<Relationship\b[^>]*calcChain[^>]*\/>/,''); }
+    if(/<calcPr\b/.test(wb)) wb=wb.replace(/<calcPr\b/,'<calcPr fullCalcOnLoad="1"').replace(/(<calcPr fullCalcOnLoad="1"[^>]*?)\sfullCalcOnLoad="[^"]*"/,'$1');
+    else if(/<\/definedNames>/.test(wb)) wb=wb.replace('</definedNames>','</definedNames><calcPr fullCalcOnLoad="1"/>');
+    else if(/<\/externalReferences>/.test(wb)) wb=wb.replace('</externalReferences>','</externalReferences><calcPr fullCalcOnLoad="1"/>');
+    else wb=wb.replace('</sheets>','</sheets><calcPr fullCalcOnLoad="1"/>');
+    out[sh.path]=TE.encode(sheetXml(pages[0],0));
+    if(pages.length>1){
+      var sheetIdx=map.sheet||0, srels=relsOf(files,sh.path), maxId=0, nSheet=0, nDraw=0;
+      info.sheets.forEach(function(s){ if(s.sheetId>maxId) maxId=s.sheetId; });
+      Object.keys(files).forEach(function(k){ var m=/^xl\/worksheets\/sheet(\d+)\.xml$/.exec(k); if(m&&+m[1]>nSheet) nSheet=+m[1]; m=/^xl\/drawings\/drawing(\d+)\.xml$/.exec(k); if(m&&+m[1]>nDraw) nDraw=+m[1]; });
+      var names2={}; info.sheets.forEach(function(s){names2[s.name.toLowerCase()]=1;});
+      var newSheets='', newRels='', newDn='', dnOrig=[];
+      wb.replace(/<definedName\b([^>]*)>([\s\S]*?)<\/definedName>/g,function(m,a,b){ if(attr(a,'localSheetId')===String(sheetIdx)) dnOrig.push([a,b]); return m; });
+      for(var pi=1;pi<pages.length;pi++){
+        nSheet++; maxId++; var path='xl/worksheets/sheet'+nSheet+'.xml', rid='rIdIGG'+pi;
+        var nm=sh.name.slice(0,25)+' ('+(pi+1)+')', q=2; while(names2[nm.toLowerCase()]){ nm=sh.name.slice(0,22)+' ('+(pi+1)+'-'+q+')'; q++; } names2[nm.toLowerCase()]=1;
+        var x=sheetXml(pages[pi],pi).replace(/\stabSelected="1"/g,'');
+        // relações da aba: mantém links externos, impressora e desenhos (copiados); tira o resto
+        var keep=[], drop=[];
+        srels.list.forEach(function(r){
+          if(r.ext || /printerSettings/.test(r.type)) keep.push(r.raw);
+          else if(/\/drawing$/.test(r.type) && r.path && files[r.path]){
+            var dr=relsOf(files,r.path);
+            if(dr.list.some(function(z){return /chart/.test(z.type)})){ drop.push(r.id); return; }
+            nDraw++; var np='xl/drawings/drawing'+nDraw+'.xml'; out[np]=files[r.path];
+            if(dr.xml) out['xl/drawings/_rels/drawing'+nDraw+'.xml.rels']=TE.encode(dr.xml);
+            ct=ct.replace('</Types>','<Override PartName="/'+np+'" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>');
+            keep.push(r.raw.replace(/Target="[^"]*"/,'Target="../drawings/drawing'+nDraw+'.xml"'));
+          } else drop.push(r.id);
+        });
+        drop.forEach(function(id){ x=x.replace(new RegExp('<[A-Za-z]+\\b[^>]*\\br:id="'+id+'"[^>]*/>','g'),''); });
+        x=x.replace(/<tableParts\b[^>]*>\s*<\/tableParts>/g,'').replace(/<tableParts\b[^>]*\/>/g,'');
+        out[path]=TE.encode(x);
+        if(keep.length) out['xl/worksheets/_rels/sheet'+nSheet+'.xml.rels']=TE.encode('<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+keep.join('')+'</Relationships>');
+        ct=ct.replace('</Types>','<Override PartName="/'+path+'" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/></Types>');
+        newSheets+='<sheet xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" name="'+xe(nm)+'" sheetId="'+maxId+'" r:id="'+rid+'"/>';
+        newRels+='<Relationship Id="'+rid+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+nSheet+'.xml"/>';
+        var newIdx=info.sheets.length+pi-1;
+        dnOrig.forEach(function(d){ var a=d[0].replace(/localSheetId="\d+"/,'localSheetId="'+newIdx+'"'), body=d[1].split("'"+xe(sh.name).replace(/'/g,"''")+"'!").join("'"+xe(nm)+"'!").split(xe(sh.name)+'!').join("'"+xe(nm)+"'!");
+          newDn+='<definedName'+a+'>'+body+'</definedName>'; });
+      }
+      wb=wb.replace('</sheets>',newSheets+'</sheets>');
+      if(newDn) wb=wb.replace('</definedNames>',newDn+'</definedNames>');
+      wrels=wrels.replace('</Relationships>',newRels+'</Relationships>');
+    }
+    out['xl/workbook.xml']=TE.encode(wb); out[info.rels.path]=TE.encode(wrels); out['[Content_Types].xml']=TE.encode(ct);
+    var order=['[Content_Types].xml'].concat(Object.keys(out).filter(function(k){return k!=='[Content_Types].xml'}));
+    return makeZipAsync(order.map(function(k){return {name:k,data:out[k]}}),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').then(function(b){ return {blob:b,folhas:pages.length}; });
+  });
+}
 </script>
 
 <!-- ================= INTERFACE ================= -->
@@ -541,7 +894,7 @@ var $=function(s){return document.querySelector(s)}, $$=function(s){return Array
 var DBNAME='levantamento_igg_dnit006';
 var db=null, useLS=false;
 var REC={};            // registros em memória: id -> registro
-var CFG={rodovia:'',subtrecho:'',kmIni:'0',kmFim:'102.8',snvIni:'',snvFim:'',sentido:'',pistaTipo:'',avaliador:'',passo:'20',repetir:true};
+var CFG={rodovia:'',subtrecho:'',kmIni:'0',kmFim:'102.8',snvIni:'',snvFim:'',sentido:'',pistaTipo:'',avaliador:'',passo:'20',repetir2:false,empresa:'',logoPos:'sd',legExtra:'',legPerguntar:false};
 var cur=null;          // ficha atual
 var curM=0;            // km atual em metros
 var dirty=false, gps=null;
@@ -606,7 +959,7 @@ function blankRec(m){
   var r={id:m,m:m,faixa:'',st:'',pista:'',ok:false,def:{},tri:'',tre:'',acTipo:'',acEstado:'',acDegrau:'',obs:'',fotos:[],lat:null,lon:null,acc:null,ts:null};
   if(prev){ r.faixa = prev.faixa==='D'?'E': prev.faixa==='E'?'D':''; }
   else if(cur && cur.faixa && Math.abs(cur.m-m)===passo()){ r.faixa = cur.faixa==='D'?'E':'D'; }
-  if(CFG.repetir){ var src=prev||cur; if(src){ r.st=src.st; r.pista=src.pista; r.acTipo=src.acTipo; r.acEstado=src.acEstado; r.acDegrau=src.acDegrau; } }
+  if(CFG.repetir2){ var src=prev||cur; if(src){ r.st=src.st; r.pista=src.pista; r.acTipo=src.acTipo; r.acEstado=src.acEstado; r.acDegrau=src.acDegrau; } }
   return r;
 }
 function openStation(m){
@@ -634,7 +987,7 @@ function renderThumbs(){
   urls.forEach(function(u){URL.revokeObjectURL(u)}); urls=[];
   var box=$('#thumbs'); box.innerHTML='';
   (cur.fotos||[]).forEach(function(fid){
-    var d=document.createElement('div'); d.innerHTML='<img alt=""><b data-id="'+fid+'">×</b>'; box.appendChild(d);
+    var d=document.createElement('div'); d.innerHTML='<img alt="" data-id="'+fid+'"><b data-id="'+fid+'">×</b>'; box.appendChild(d);
     getFoto(fid).then(function(f){ if(f&&f.blob){ var u=URL.createObjectURL(f.blob); urls.push(u); d.querySelector('img').src=u; } });
   });
 }
@@ -700,11 +1053,12 @@ function apoioBlob(){ return buildApoio(recsList(),CFG,photoNamesMap()); }
 function xlsxName(){ var a=kmToM(CFG.kmIni), b=kmToM(CFG.kmFim); return 'ANEXO_IV_IGG'+(a!==null&&b!==null?'_km'+kmTxt(a)+'-'+kmTxt(b):'')+'_'+stamp()+'.xlsx'; }
 function blobToB64(b){ return new Promise(function(res){ var fr=new FileReader(); fr.onload=function(){res(String(fr.result).split(',')[1])}; fr.readAsDataURL(b); }); }
 function backupBlob(withPh){
-  var data={app:'levantamento_igg_dnit006',versao:1,gerado:new Date().toISOString(),cfg:CFG,registros:recsList(),fotos:{}};
-  if(!withPh||useLS) return Promise.resolve(new Blob([JSON.stringify(data)],{type:'application/json'}));
+  var data={app:'levantamento_igg_dnit006',versao:2,gerado:new Date().toISOString(),cfg:CFG,registros:recsList(),fotos:{},logo:LOGO_URL||null,modelo:null};
+  var pre= MOD? blobToB64(new Blob([MOD.bytes])).then(function(b){ data.modelo={nome:MOD.nome,map:MOD.map,b64:b}; }) : Promise.resolve();
+  if(!withPh||useLS) return pre.then(function(){ return new Blob([JSON.stringify(data)],{type:'application/json'}); });
   var ids=[]; data.registros.forEach(function(r){ (r.fotos||[]).forEach(function(f){ids.push(f)}); });
   return ids.reduce(function(p,id){ return p.then(function(){ return getFoto(id).then(function(f){ if(f&&f.blob) return blobToB64(f.blob).then(function(b){ data.fotos[id]=b; }); }); }); },Promise.resolve())
-    .then(function(){ return new Blob([JSON.stringify(data)],{type:'application/json'}); });
+    .then(function(){ return pre; }).then(function(){ return new Blob([JSON.stringify(data)],{type:'application/json'}); });
 }
 function restore(file){
   var fr=new FileReader();
@@ -720,6 +1074,9 @@ function restore(file){
       p=p.then(function(){ var bin=atob(d.fotos[id]), u=new Uint8Array(bin.length); for(var i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
         return putFoto({id:id,blob:new Blob([u],{type:'image/jpeg'})}).catch(function(){}); });
     });
+    if(d.logo && !LOGO_URL){ setLogo(d.logo); p=p.then(function(){return putMeta('logo',d.logo)}); }
+    if(d.modelo && d.modelo.b64 && !MOD){ var bm=atob(d.modelo.b64), um=new Uint8Array(bm.length); for(var j=0;j<bm.length;j++)um[j]=bm.charCodeAt(j);
+      MOD={nome:d.modelo.nome,bytes:um,map:d.modelo.map}; MODF=null; p=p.then(function(){return putMeta('modelo',MOD)}).then(function(){ return openModFiles().then(modStatus,modStatus); }); }
     if(d.cfg){ Object.keys(d.cfg).forEach(function(k){ if(!CFG[k] && d.cfg[k]) CFG[k]=d.cfg[k]; }); p=p.then(function(){return putMeta('cfg',CFG)}); }
     p.then(function(){ toast('Backup carregado: '+novos+' novas, '+atual+' atualizadas',4000); fillCfg(); openStation(curM); });
   };
@@ -782,9 +1139,10 @@ function bind(){
   function onFoto(){ var files=Array.prototype.slice.call(this.files||[]); this.value=''; if(!files.length) return;
     if(useLS){ toast('Neste modo as fotos não podem ser salvas',3500); return; }
     toast('Processando foto…');
-    files.reduce(function(p,f){ return p.then(function(){ return stampPhoto(f).then(function(b){ var id='f'+Date.now()+Math.random().toString(36).slice(2,7);
-      return putFoto({id:id,rec:cur.id,blob:b}).then(function(){ cur.fotos=(cur.fotos||[]).concat([id]); }); }); }); },Promise.resolve())
-     .then(function(){ renderThumbs(); return saveCur(); }).then(function(){ toast('Foto salva'); }).catch(function(){ toast('Não foi possível salvar a foto',3500); });
+    var lastId=null;
+    files.reduce(function(p,f){ return p.then(function(){ return stampPhoto2(f,cur).then(function(o){ var id='f'+Date.now()+Math.random().toString(36).slice(2,7); lastId=id;
+      return putFoto({id:id,rec:cur.id,blob:o.blob,orig:o.orig,cap:o.cap}).then(function(){ cur.fotos=(cur.fotos||[]).concat([id]); }); }); }); },Promise.resolve())
+     .then(function(){ renderThumbs(); return saveCur(); }).then(function(){ toast('Foto salva'); if(CFG.legPerguntar&&lastId) openCapEditor(lastId,true); }).catch(function(){ toast('Não foi possível salvar a foto',3500); });
  }
   $('#fotoCam').addEventListener('change',onFoto); $('#fotoGal').addEventListener('change',onFoto);
   $('#thumbs').addEventListener('click',function(e){ var b=e.target.closest('b'); if(!b) return; if(!confirm('Excluir esta foto?')) return; var id=b.getAttribute('data-id');
@@ -795,10 +1153,10 @@ function bind(){
   $('#bMissing').onclick=function(){ var ini=kmToM(CFG.kmIni)||0, fim=kmToM(CFG.kmFim); if(fim===null){toast('Defina o km final em Trecho');return;}
     for(var m=ini;m<=fim;m+=passo()){ if(!REC[m]){ openStation(m); $('nav button[data-v=campo]').click(); return; } } toast('Todas as estações do trecho estão registradas!',3000); };
   /* trecho */
-  $$('[data-c]').forEach(function(el){ el.addEventListener('change',function(){ var k=el.getAttribute('data-c'); CFG[k]= el.type==='checkbox'? el.checked : el.value; putMeta('cfg',CFG); render(); }); });
+  $$('[data-c]').forEach(function(el){ el.addEventListener('change',function(){ var k=el.getAttribute('data-c'); CFG[k]= el.type==='checkbox'? el.checked : el.value; putMeta('cfg',CFG); render(); applyBrand(); }); });
   /* exportar */
-  $('#bXlsx').onclick=function(){ if(!Object.keys(REC).length) return toast('Nenhum registro ainda'); if(dirty) saveCur(); toast('Gerando planilha…'); xlsxBlob().then(function(b){ download(b,xlsxName()); }); };
-  $('#bXlsxShare').onclick=function(){ if(!Object.keys(REC).length) return toast('Nenhum registro ainda'); xlsxBlob().then(function(b){ share(b,xlsxName()); }); };
+  $('#bXlsx').onclick=function(){ if(!Object.keys(REC).length) return toast('Nenhum registro ainda'); if(dirty) saveCur(); toast('Gerando planilha…'); excelBlobSel().then(function(b){ download(b,excelNameSel()); }).catch(function(e){ toast('Erro ao gerar: '+(e&&e.message||e),5000); }); };
+  $('#bXlsxShare').onclick=function(){ if(!Object.keys(REC).length) return toast('Nenhum registro ainda'); excelBlobSel().then(function(b){ share(b,excelNameSel()); }).catch(function(e){ toast('Erro ao gerar: '+(e&&e.message||e),5000); }); };
   $('#bApoio').onclick=function(){ if(!Object.keys(REC).length) return toast('Nenhum registro ainda'); download(apoioBlob(),'APOIO_GPS_FOTOS_IGG_'+stamp()+'.xlsx'); };
   $('#bBackup').onclick=function(){ toast('Gerando backup…'); backupBlob($('#bkFotos').checked).then(function(b){ download(b,'backup_IGG_'+stamp()+'.json'); }); };
   $('#bBackupShare').onclick=function(){ backupBlob($('#bkFotos').checked).then(function(b){ share(b,'backup_IGG_'+stamp()+'.json'); }); };
@@ -820,9 +1178,170 @@ function bind(){
   document.addEventListener('visibilitychange',function(){ if(document.hidden&&dirty) saveCur(); });
 }
 
-buildDefs(); bind();
+
+/* ---------- marca, logo e legenda das fotos ---------- */
+var LOGO=null, LOGO_URL=null;
+function setLogo(dataUrl){
+  LOGO_URL=dataUrl||null; LOGO=null;
+  if(dataUrl){ var im=new Image(); im.onload=function(){LOGO=im;}; im.src=dataUrl; }
+  var pv=$('#logoPrev'); if(pv){ pv.innerHTML=dataUrl?'<img src="'+dataUrl+'" alt="logo" style="max-height:60px;max-width:180px">':'<span class="muted">Nenhum logo carregado</span>'; }
+}
+function applyBrand(){ var b=$('#brandTxt'); if(b){ b.textContent=CFG.empresa||''; b.style.display=CFG.empresa?'block':'none'; } }
+function autoCap(rec,ts,g){
+  var l1=(CFG.rodovia?'BR-'+CFG.rodovia+' · ':'')+'km '+kmTxt(rec.m)+(rec.faixa?' · Faixa '+rec.faixa:'');
+  var l2=dataHoraBR(ts)+(g?' · '+g.lat.toFixed(6)+', '+g.lon.toFixed(6):'');
+  var out=[]; if(CFG.empresa) out.push(CFG.empresa); out.push(l1,l2); if(CFG.legExtra) out.push(CFG.legExtra);
+  return out.join('\n');
+}
+function loadImg(src){ return new Promise(function(res,rej){ var im=new Image(), u=(src instanceof Blob)?URL.createObjectURL(src):src; im.onload=function(){ if(src instanceof Blob) URL.revokeObjectURL(u); res(im); }; im.onerror=function(){rej(new Error('img'))}; im.src=u; }); }
+function toJpeg(cv,q){ return new Promise(function(res,rej){ cv.toBlob(function(b){ b?res(b):rej(new Error('foto')); },'image/jpeg',q||0.82); }); }
+/* desenha a legenda (e o logo) sobre a foto original */
+function drawCaption(img,cap){
+  var w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+  var cv=document.createElement('canvas'); cv.width=w; cv.height=h; var cx=cv.getContext('2d'); cx.drawImage(img,0,0,w,h);
+  var lines=String(cap||'').split('\n').map(function(s){return s.trim()}).filter(Boolean);
+  var fs=Math.max(14,Math.round(Math.min(w,h)*0.032)), lh=Math.round(fs*1.3), pad=Math.round(fs*0.6);
+  var pos=CFG.logoPos||'sd', lg=LOGO, lgH=0, lgW=0;
+  if(lg){ lgH=Math.round(Math.min(w,h)*0.13); lgW=Math.round(lgH*(lg.naturalWidth||lg.width)/(lg.naturalHeight||lg.height)); if(lgW>w*0.4){ lgW=Math.round(w*0.4); lgH=Math.round(lgW*(lg.naturalHeight||lg.height)/(lg.naturalWidth||lg.width)); } }
+  var inBar=lg&&pos==='leg', bh=lines.length? Math.max(lines.length*lh+pad*2, inBar?lgH+pad*2:0) : (inBar?lgH+pad*2:0);
+  if(bh){ cx.fillStyle='rgba(0,0,0,0.58)'; cx.fillRect(0,h-bh,w,bh); }
+  cx.fillStyle='#fff'; cx.font='600 '+fs+'px sans-serif'; cx.textBaseline='middle';
+  var tx=pad+(inBar?lgW+pad:0);
+  lines.forEach(function(t,i){ var y=h-bh+pad+lh*i+lh/2; var mw=w-tx-pad; var s=t; while(cx.measureText(s).width>mw && s.length>4) s=s.slice(0,-2); if(s!==t) s=s.slice(0,-1)+'…'; cx.fillText(s,tx,y); });
+  if(lg){
+    var x,y,m=Math.round(Math.min(w,h)*0.025);
+    if(inBar){ x=pad; y=h-bh+(bh-lgH)/2; }
+    else { x= pos==='se'? m : w-lgW-m; y=m; cx.fillStyle='rgba(255,255,255,0.85)'; cx.fillRect(x-m/3,y-m/3,lgW+m*2/3,lgH+m*2/3); }
+    cx.drawImage(lg,x,y,lgW,lgH);
+  }
+  return toJpeg(cv,0.82);
+}
+/* foto nova: guarda a original reduzida e a versão com legenda */
+function stampPhoto2(file,rec){
+  return loadImg(file).then(function(img){
+    var max=1600, w=img.naturalWidth, h=img.naturalHeight, sc=Math.min(1,max/Math.max(w,h)); w=Math.round(w*sc); h=Math.round(h*sc);
+    var cv=document.createElement('canvas'); cv.width=w; cv.height=h; cv.getContext('2d').drawImage(img,0,0,w,h);
+    var cap=autoCap(rec,Date.now(),gpsNow());
+    return toJpeg(cv,0.85).then(function(orig){ return loadImg(orig).then(function(oi){ return drawCaption(oi,cap).then(function(b){ return {orig:orig,blob:b,cap:cap}; }); }); });
+  });
+}
+/* editar a legenda de uma foto */
+var editId=null, editUrl=null;
+function openCapEditor(fid,isNew){
+  getFoto(fid).then(function(f){ if(!f) return; editId=fid;
+    if(editUrl) URL.revokeObjectURL(editUrl); editUrl=URL.createObjectURL(f.blob);
+    $('#capImg').src=editUrl; $('#capTxt').value=f.cap||autoCap(cur,Date.now(),null);
+    $('#capNote').textContent= f.orig? (isNew?'Foto nova: ajuste a legenda se quiser e toque em Salvar.':'') : 'Foto antiga: a legenda nova será escrita por cima da antiga.';
+    $('#capBox').classList.add('on'); });
+}
+function closeCap(){ $('#capBox').classList.remove('on'); editId=null; }
+function saveCap(txt){
+  var id=editId; if(!id) return;
+  getFoto(id).then(function(f){ if(!f) return;
+    return loadImg(f.orig||f.blob).then(function(im){ return drawCaption(im,txt); }).then(function(b){ f.blob=b; f.cap=txt; return putFoto(f); });
+  }).then(function(){ closeCap(); renderThumbs(); toast('Legenda salva'); }).catch(function(){ toast('Não foi possível salvar a legenda',3500); });
+}
+
+/* ---------- modelo de planilha da empresa ---------- */
+var MOD=null, MODF=null, MODINFO=null, MODGRID=null;
+function getMeta(k){ if(useLS) return Promise.resolve(null); return idb('meta','readonly',function(s){return s.get(k)}).then(function(x){return x?x.v:null}); }
+function modStatus(){
+  var e=$('#modStatus'); if(!e) return;
+  if(MOD){ var sh=(MODINFO&&MODINFO.sheets[MOD.map.sheet||0])||{};
+    e.innerHTML='Modelo carregado: <b>'+xe(MOD.nome)+'</b>'+(sh.name?' · aba <b>'+xe(sh.name)+'</b>':'')+' · dados a partir da linha <b>'+MOD.map.first+'</b>, <b>'+MOD.map.linhas+'</b> linhas por página'+((MOD.map.blocos||1)>1?', <b>'+MOD.map.blocos+'</b> páginas por aba':'')+'.';
+    $('#modBtns').style.display=''; $('#xModelo').disabled=false; }
+  else { e.textContent='Nenhum modelo carregado. A planilha sai no padrão ANEXO IV – IGG.'; $('#modBtns').style.display='none'; $('#xModelo').disabled=true; $('#xPadrao').checked=true; }
+}
+function openModFiles(){ if(MODF) return Promise.resolve(MODF); return readZip(MOD.bytes).then(function(f){ MODF=f; MODINFO=wbInfo(f); return f; }); }
+function loadModGrid(){ var sh=MODINFO.sheets[MOD.map.sheet||0]; MODGRID=parseGrid(ztxt(MODF,sh.path),MODINFO.ss); }
+function onModelFile(file){
+  var fr=new FileReader();
+  fr.onload=function(){ var u8=new Uint8Array(fr.result);
+    readZip(u8).then(function(f){ var info=wbInfo(f); if(!info.sheets.length) throw new Error('Nenhuma aba encontrada');
+      MODF=f; MODINFO=info;
+      var best=0,bi=0; info.sheets.forEach(function(s,i){ var g=parseGrid(ztxt(f,s.path)||'',info.ss), m=detectMap(g), n=Object.keys(m.cols).length; if(n>best){best=n;bi=i;} });
+      var g=parseGrid(ztxt(f,info.sheets[bi].path),info.ss), map=detectMap(g); map.sheet=bi;
+      MOD={nome:file.name,bytes:u8,map:map}; MODGRID=g;
+      return putMeta('modelo',MOD).then(function(){ modStatus(); showMapper(); toast('Modelo lido. Confira as colunas.',3500); });
+    }).catch(function(e){ toast('Não consegui ler o modelo: '+(e&&e.message||e),5000); });
+  };
+  fr.readAsArrayBuffer(file);
+}
+function colOpts(sel,max){ var h='<option value="">—</option>'; for(var c=1;c<=max;c++) h+='<option value="'+c+'"'+(+sel===c?' selected':'')+'>'+colN(c)+'</option>'; return h; }
+function showMapper(){
+  openModFiles().then(function(){
+    if(!MODGRID) loadModGrid();
+    var m=MOD.map, g=MODGRID, maxC=Math.max(g.maxC,10)+3;
+    $('#mSheet').innerHTML=MODINFO.sheets.map(function(s,i){return '<option value="'+i+'"'+(i===(m.sheet||0)?' selected':'')+'>'+xe(s.name)+'</option>'}).join('');
+    $('#mFirst').value=m.first; $('#mLinhas').value=m.linhas; $('#mBlocos').value=m.blocos||1; $('#mPer').value=m.periodo||0; $('#mMarca').value=m.marca||'X';
+    var h='';
+    MF.forEach(function(f){ h+='<div class="mrow"><span>'+f.n+'</span><select data-mk="'+f.k+'">'+colOpts(m.cols[f.k],maxC)+'</select></div>'; });
+    $('#mCols').innerHTML=h;
+    $('#mDefs').innerHTML=DEFS.map(function(d){ return '<div class="mrow"><span><b>'+d.c+'</b> '+d.n+'</span><select data-mk="def_'+d.c+'">'+colOpts(m.cols['def_'+d.c],maxC)+'</select></div>'; }).join('');
+    $('#mHead').innerHTML=MH.map(function(f){ return '<div class="mrow"><span>'+f.n+'</span><input type="text" data-mh="'+f.k+'" value="'+xe(m.head[f.k]||'')+'" placeholder="ex.: C5" style="max-width:110px;text-transform:uppercase"></div>'; }).join('');
+    renderPreview();
+    $$('.view').forEach(function(x){x.classList.toggle('on',x.id==='v-modelo')}); window.scrollTo(0,0);
+  }).catch(function(e){ toast('Erro no modelo: '+(e&&e.message||e),4000); });
+}
+function readMapper(){
+  var m=MOD.map; m.cols={}; m.head={};
+  $$('[data-mk]').forEach(function(s){ if(s.value) m.cols[s.getAttribute('data-mk')]=+s.value; });
+  $$('[data-mh]').forEach(function(i){ var v=i.value.trim().toUpperCase(); if(refRC(v)) m.head[i.getAttribute('data-mh')]=v; });
+  m.first=Math.max(1,parseInt($('#mFirst').value,10)||1); m.linhas=Math.max(1,parseInt($('#mLinhas').value,10)||25); m.blocos=Math.max(1,parseInt($('#mBlocos').value,10)||1); m.periodo=Math.max(0,parseInt($('#mPer').value,10)||0); if(m.blocos>1&&!m.periodo) m.blocos=1; m.marca=$('#mMarca').value||'X';
+}
+function renderPreview(){
+  if(!MOD||!MODGRID) return; readMapper();
+  var g=MODGRID, m=MOD.map, maxC=Math.min(Math.max(g.maxC,8),60), r1=1, r2=Math.min(Math.max(g.maxR,m.first+2),m.first+4);
+  var mc={}; Object.keys(m.cols).forEach(function(k){ mc[m.cols[k]]=k.indexOf('def_')===0?k.slice(4):(MF.filter(function(f){return f.k===k})[0]||{}).n; });
+  var hc={}; Object.keys(m.head).forEach(function(k){ hc[m.head[k]]=(MH.filter(function(f){return f.k===k})[0]||{}).n; });
+  var h='<table class="pv"><tr><th></th>'; for(var c=1;c<=maxC;c++) h+='<th class="'+(mc[c]?'mp':'')+'">'+colN(c)+(mc[c]?'<br><i>'+xe(mc[c])+'</i>':'')+'</th>'; h+='</tr>';
+  for(var r=r1;r<=r2;r++){ var isD=r>=m.first&&r<m.first+m.linhas; h+='<tr class="'+(r===m.first?'fr':'')+'"><th>'+r+'</th>';
+    for(var c2=1;c2<=maxC;c2++){ var t=gtext(g,r,c2), ref=colN(c2)+r, cls=(hc[ref]?'hd ':'')+(isD&&mc[c2]?'dt ':''), show=hc[ref]?'▶ '+hc[ref]:(isD&&mc[c2]&&r===m.first?'('+mc[c2]+')':t);
+      h+='<td class="'+cls+'" title="'+xe(ref+' '+t)+'">'+xe(String(show).slice(0,14))+'</td>'; }
+    h+='</tr>'; }
+  $('#mPrev').innerHTML=h+'</table>';
+}
+function saveMapper(){ readMapper(); return putMeta('modelo',MOD).then(function(){ modStatus(); toast('Modelo salvo'); $('nav button[data-v=export]').click(); }); }
+function modeloBlob(){ return buildFromModel(MOD,recsList(),CFG,photoNamesMap()).then(function(r){ return r.blob; }); }
+function modeloName(){ var b=(MOD.nome||'modelo').replace(/\.xlsx$/i,'').replace(/[^\w\-]+/g,'_').slice(0,40); return b+'_preenchido_'+stamp()+'.xlsx'; }
+function excelBlobSel(){ return ($('#xModelo').checked&&MOD)? modeloBlob() : xlsxBlob(); }
+function excelNameSel(){ return ($('#xModelo').checked&&MOD)? modeloName() : xlsxName(); }
+
+function bindExtra(){
+  /* logo */
+  $('#logoFile').addEventListener('change',function(){ var f=this.files[0]; this.value=''; if(!f) return;
+    loadImg(f).then(function(im){ var mx=600, sc=Math.min(1,mx/Math.max(im.naturalWidth,im.naturalHeight)), cv=document.createElement('canvas');
+      cv.width=Math.round(im.naturalWidth*sc); cv.height=Math.round(im.naturalHeight*sc); cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);
+      var d=cv.toDataURL('image/png'); setLogo(d); return putMeta('logo',d); }).then(function(){ toast('Logo salvo. Vai nas próximas fotos.'); }).catch(function(){ toast('Não consegui abrir essa imagem',3000); }); });
+  $('#logoDel').onclick=function(){ setLogo(null); putMeta('logo',null); toast('Logo removido'); };
+  /* legenda */
+  $('#thumbs').addEventListener('click',function(e){ var im=e.target.closest('img'); if(!im) return; var id=im.getAttribute('data-id'); if(id) openCapEditor(id,false); });
+  $('#capSave').onclick=function(){ saveCap($('#capTxt').value); };
+  $('#capAuto').onclick=function(){ $('#capTxt').value=autoCap(cur,Date.now(),gpsNow()); };
+  $('#capCancel').onclick=closeCap;
+  /* modelo */
+  $('#modFile').addEventListener('change',function(){ if(this.files[0]) onModelFile(this.files[0]); this.value=''; });
+  $('#modEdit').onclick=showMapper;
+  $('#modDel').onclick=function(){ if(!confirm('Remover o modelo da empresa? A planilha volta a sair no padrão ANEXO IV.')) return; MOD=null; MODF=null; MODINFO=null; MODGRID=null; putMeta('modelo',null); modStatus(); };
+  $('#mSheet').addEventListener('change',function(){ var i=+this.value; MOD.map.sheet=i; MODGRID=parseGrid(ztxt(MODF,MODINFO.sheets[i].path),MODINFO.ss); var d=detectMap(MODGRID); d.sheet=i; MOD.map=d; showMapper(); });
+  $('#mDetect').onclick=function(){ var d=detectMap(MODGRID); d.sheet=MOD.map.sheet||0; MOD.map=d; showMapper(); toast('Colunas detectadas de novo'); };
+  $('#v-modelo').addEventListener('change',function(e){ if(e.target.matches('select[data-mk],input[data-mh],#mFirst,#mLinhas,#mBlocos,#mPer')) renderPreview(); });
+  $('#mSave').onclick=saveMapper;
+  $('#mBack').onclick=function(){ $('nav button[data-v=export]').click(); };
+  $('#mTest').onclick=function(){ readMapper(); var rs=recsList(); if(!rs.length){ toast('Sem registros: o teste sai com a tabela vazia',3000); }
+    buildFromModel(MOD,rs,CFG,photoNamesMap()).then(function(r){ download(r.blob,modeloName()); }).catch(function(e){ toast('Erro: '+(e&&e.message||e),5000); }); };
+}
+function loadExtra(){
+  return Promise.all([getMeta('logo'),getMeta('modelo')]).then(function(a){
+    setLogo(a[0]);
+    if(a[1]&&a[1].bytes){ MOD=a[1]; if(!(MOD.bytes instanceof Uint8Array)) MOD.bytes=new Uint8Array(MOD.bytes); openModFiles().then(modStatus).catch(modStatus); }
+    modStatus(); applyBrand();
+  }).catch(function(){ modStatus(); applyBrand(); });
+}
+
+buildDefs(); bind(); bindExtra();
 $('#gpsChip').style.cursor='pointer'; $('#gpsChip').onclick=function(){ toast('Tentando o GPS de novo…'); startGPS(); };
-loadAll().then(function(){
+loadAll().then(function(){ return loadExtra(); }).then(function(){
   fillCfg();
   if(!curM && kmToM(CFG.kmIni)) curM=kmToM(CFG.kmIni);
   openStation(curM||0);
