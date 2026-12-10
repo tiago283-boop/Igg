@@ -346,7 +346,7 @@ var FP={1:0.2,2:0.5,3:0.8,4:0.9,5:1.0,6:0.5,7:0.3,8:0.6};
 var GRP_TXT={1:'FI, TTC, TTL, TLC, TLL, TRR',2:'J, TB',3:'JE, TBE',4:'ALP, ATP, ALC, ATC',5:'O, P, E',6:'EX',7:'D',8:'R'};
 
 function num(v){ if(v===null||v===undefined) return null; var s=String(v).trim().replace(',','.'); if(s==='') return null; var n=Number(s); return isFinite(n)?n:null; }
-function kmTxt(m){ return (m/1000).toFixed(3).replace('.',','); }
+function kmTxt(m){ return (m/1000).toFixed(2).replace('.',','); }
 
 /* ---- IGG conforme DNIT 006/2003-PRO ---- */
 function calcIGG(recs){
@@ -1013,7 +1013,7 @@ function saveCur(){
   clearTimeout(saveT);
   var g=gpsNow();
   if(g && (cur.lat==null)){ cur.lat=g.lat; cur.lon=g.lon; cur.acc=g.acc; }
-  if(g && cur.kmBR==null){ var kb=kmBRnow(g); if(kb&&kb.d<300) cur.kmBR=Math.round(kb.km*1000)/1000; }
+  if(g && cur.kmBR==null){ var kb=kmBRnow(g); if(kb&&kb.d<300) cur.kmBR=Math.round(kb.km*100)/100; }
   if(!cur.ts) cur.ts=Date.now(); cur.upd=Date.now();
   REC[cur.id]=JSON.parse(JSON.stringify(cur));
   return putRec(REC[cur.id]).then(function(){ dirty=false; renderStatus(); }).catch(function(){ toast('ERRO ao salvar!',4000); });
@@ -1363,7 +1363,7 @@ function snvLoad(){ if(SNV) return SNV; try{ var raw=JSON.parse(document.getElem
   Object.keys(raw).forEach(function(br){ SNV[br]=raw[br].map(function(sg){ var c=sg[5], cum=[0];
     for(var i=2;i<c.length;i+=2){ var la=(c[i+1]+c[i-1])/2*Math.PI/180, dx=(c[i]-c[i-2])*111320*Math.cos(la), dy=(c[i+1]-c[i-1])*110540; cum.push(cum[cum.length-1]+Math.sqrt(dx*dx+dy*dy)); }
     return {ki:sg[0],kf:sg[1],cod:sg[2],li:sg[3],lf:sg[4],c:c,cum:cum}; }); }); }catch(e){ SNV={}; } return SNV; }
-function kmFmt(k){ return (Math.round(k*1000)/1000).toFixed(3).replace('.',','); }
+function kmFmt(k){ return (Math.round(k*100)/100).toFixed(2).replace('.',','); }
 function kmBRraw(lat,lon,br){
   var segs=snvLoad()[br]; if(!segs) return null;
   var kx=111320*Math.cos(lat*Math.PI/180), ky=110540, best=null;
@@ -1387,7 +1387,7 @@ function onGpsFix(){
   var lev=kmLevFromBR(kb.km), dif=Math.round((lev*1000-curM));
   $('#gpsKmTxt').innerHTML='📍 BR-'+CFG.snvBr+' · <b>km '+kmFmt(kb.km)+'</b> <span class="muted">(GPS ±'+Math.round(g.acc)+' m, a '+Math.round(kb.d)+' m do eixo'+((+CFG.kmCal)?', calibrado':'')+')</span>'+
     (CFG.brIni!==''&&CFG.brIni!=null?'<br>No levantamento: km '+kmFmt(lev):'')+
-    '<br><span class="muted">'+(Math.abs(dif)<=passo()/2?'Você está na estaca aberta.':'A estaca aberta está a '+(Math.abs(dif)>=1000?(Math.abs(dif)/1000).toFixed(2).replace('.',',')+' km ':Math.abs(dif)+' m ')+(dif>0?'atrás':'à frente')+' do GPS.')+'</span>';
+    '<br>'+(Math.abs(dif)<=passo()/2?'<span style="color:#1e7d32;font-weight:600">✓ Na estaca '+kmTxt(curM)+' (diferença de '+Math.abs(dif)+' m)</span>':'<span style="color:#b26a00;font-weight:600">⚠ Estaca aberta: '+kmTxt(curM)+' · diferença de '+(Math.abs(dif)>=1000?(Math.abs(dif)/1000).toFixed(2).replace('.',',')+' km':Math.abs(dif)+' m')+' ('+(dif>0?'o GPS está à frente':'o GPS está atrás')+')</span>');
 }
 function calInfo(){ var e=$('#calInfo'); if(!e) return; var c=+CFG.kmCal||0; e.textContent= c? 'Calibração no marco: '+(c>0?'+':'')+(c*1000).toFixed(0)+' m aplicados ao km do GPS.' : 'Sem calibração (km direto do SNV).'; }
 function bindSnv(){
