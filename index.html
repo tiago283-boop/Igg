@@ -206,7 +206,7 @@ table.pv td.hd{background:#fff3cd;font-weight:700}
       <div><label>Sentido</label><select data-c="sentido"><option value="">–</option><option>Crescente</option><option>Decrescente</option></select></div>
       <div><label>Pista</label><select data-c="pistaTipo"><option value="">–</option><option>Simples</option><option>Dupla</option></select></div>
       <div><label>Avaliador</label><input data-c="avaliador" type="text"></div>
-      <div><label>Empresa (topo do app e legenda)</label><input data-c="empresa" type="text" placeholder="opcional"></div>
+      <div><label>Empresa (topo do app e legenda)</label><input data-c="empresa" type="text" placeholder="ex.: DNIT/RR"></div>
       <div><label>Espaçamento (m)</label><input data-c="passo" type="text" inputmode="numeric"></div>
     </div>
     <div style="margin-top:10px" class="chk"><input type="checkbox" data-c="repetir2" id="cRep"><label for="cRep" style="margin:0;font-size:14px;color:var(--tx)">Repetir S.T., Pista e Acostamento da estação anterior (deixe desmarcado para cada estação começar toda em branco)</label></div>
@@ -225,10 +225,10 @@ table.pv td.hd{background:#fff3cd;font-weight:700}
     <div class="muted">Carregue o logo que vai nas fotos (DNIT, da sua empresa ou outro). Use PNG com fundo transparente, se tiver.</div>
     <div class="row" id="logoPrev"></div>
     <div class="row"><label class="btn dark" style="margin:0">Carregar logo<input id="logoFile" type="file" accept="image/*" hidden></label><button class="btn red" id="logoDel">Remover logo</button></div>
-    <div><label>Posição do logo</label><select data-c="logoPos"><option value="sd">Canto superior direito</option><option value="se">Canto superior esquerdo</option><option value="leg">Junto da legenda (embaixo)</option></select></div>
-    <div><label>Linha extra fixa na legenda (opcional)</label><input data-c="legExtra" type="text" placeholder="ex.: Contrato nº 00/2026 – Supervisão"></div>
+    <div><label>Posição do logo</label><select data-c="logoPos"><option value="sd">Canto superior direito</option><option value="se">Canto superior esquerdo</option><option value="leg">Acima da legenda (embaixo)</option></select></div>
+    <div><label>Serviço / programa (vai antes de “TRELIÇA LD/LE”)</label><input data-c="legExtra" type="text" placeholder="ex.: REVITALIZA PRO - 06"></div>
     <div class="chk"><input type="checkbox" data-c="legPerguntar" id="cLeg"><label for="cLeg" style="margin:0;font-size:14px;color:var(--tx)">Abrir a legenda para editar assim que tirar cada foto</label></div>
-    <div class="muted" style="margin-top:6px">A legenda automática traz km, faixa, data, hora e GPS. Para mudar o texto de uma foto, toque nela na aba Campo.</div>
+    <div class="muted" style="margin-top:6px">A legenda sai no canto inferior direito: data e hora, coordenada UTM, rodovia e empresa, serviço – TRELIÇA LD/LE e KM. Para mudar o texto de uma foto, toque nela na aba Campo.</div>
   </div>
   <div class="card">
     <h3>Como funciona</h3>
@@ -246,7 +246,7 @@ table.pv td.hd{background:#fff3cd;font-weight:700}
   <div class="card">
     <h3>Planilha Excel</h3>
     <div class="opt"><input type="radio" name="xmod" id="xPadrao" checked><label for="xPadrao">Padrão ANEXO IV – IGG (DNIT 006/2003), abas a cada 10 km</label></div>
-    <div class="opt"><input type="radio" name="xmod" id="xModelo" disabled><label for="xModelo">Modelo da empresa (carregado abaixo)</label></div>
+    <div class="opt"><input type="radio" name="xmod" id="xModelo"><label for="xModelo">Modelo da empresa (carregado abaixo)</label></div>
     <div class="row"><button class="btn dark" id="bXlsx">⬇ Baixar Excel</button><button class="btn" id="bXlsxShare">Compartilhar Excel</button></div>
     <div class="muted" style="margin-top:8px">Planilha de apoio, separada do modelo: coordenadas GPS, nomes das fotos e cálculo do IGG para conferência.</div>
     <div class="row"><button class="btn" id="bApoio">⬇ Baixar planilha de apoio</button></div>
@@ -255,7 +255,7 @@ table.pv td.hd{background:#fff3cd;font-weight:700}
     <h3>Modelo de planilha da empresa</h3>
     <div class="muted">Cada empresa tem o seu modelo. Envie aqui a planilha modelo (.xlsx, em branco ou com um exemplo): o app lê o arquivo, encontra as colunas e passa a preencher os dados nele, mantendo o layout, as cores e o logo do arquivo.</div>
     <div id="modStatus" class="muted" style="margin-top:6px;color:var(--tx)"></div>
-    <div class="row"><label class="btn dark" style="margin:0">⬆ Carregar modelo (.xlsx)<input id="modFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden></label></div>
+    <div class="row"><label class="btn dark" style="margin:0">⬆ Carregar modelo (.xlsx)<input id="modFile" type="file" hidden></label></div>
     <div class="row" id="modBtns" style="display:none"><button class="btn" id="modEdit">Conferir / ajustar colunas</button><button class="btn red" id="modDel">Remover modelo</button></div>
   </div>
   <div class="card">
@@ -1204,35 +1204,49 @@ function setLogo(dataUrl){
   var pv=$('#logoPrev'); if(pv){ pv.innerHTML=dataUrl?'<img src="'+dataUrl+'" alt="logo" style="max-height:60px;max-width:180px">':'<span class="muted">Nenhum logo carregado</span>'; }
 }
 function applyBrand(){ var b=$('#brandTxt'); if(b){ b.textContent=CFG.empresa||''; b.style.display=CFG.empresa?'block':'none'; } }
+function utmTxt(lat,lon){
+  var a=6378137,f=1/298.257223563,k0=0.9996,e2=f*(2-f),ep=e2/(1-e2),zn=Math.floor((lon+180)/6)+1,l0=((zn-1)*6-180+3)*Math.PI/180,ph=lat*Math.PI/180,
+  N=a/Math.sqrt(1-e2*Math.sin(ph)*Math.sin(ph)),T=Math.tan(ph)*Math.tan(ph),C=ep*Math.cos(ph)*Math.cos(ph),A=Math.cos(ph)*(lon*Math.PI/180-l0),
+  M=a*((1-e2/4-3*e2*e2/64-5*e2*e2*e2/256)*ph-(3*e2/8+3*e2*e2/32+45*e2*e2*e2/1024)*Math.sin(2*ph)+(15*e2*e2/256+45*e2*e2*e2/1024)*Math.sin(4*ph)-(35*e2*e2*e2/3072)*Math.sin(6*ph));
+  var E=k0*N*(A+(1-T+C)*A*A*A/6+(5-18*T+T*T+72*C-58*ep)*Math.pow(A,5)/120)+500000,
+  Nn=k0*(M+N*Math.tan(ph)*(A*A/2+(5-T+9*C+4*C*C)*Math.pow(A,4)/24+(61-58*T+T*T+600*C-330*ep)*Math.pow(A,6)/720)); if(lat<0) Nn+=10000000;
+  var band='CDEFGHJKLMNPQRSTUVWX'.charAt(Math.max(0,Math.min(19,Math.floor((lat+80)/8))));
+  return zn+band+' '+E.toFixed(2).replace('.',',')+' '+Nn.toFixed(2).replace('.',',');
+}
+function dataHoraSeg(ts){ var d=new Date(ts); function p(x){return (x<10?'0':'')+x;} return p(d.getDate())+'/'+p(d.getMonth()+1)+'/'+d.getFullYear()+' '+p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds()); }
 function autoCap(rec,ts,g){
-  var l1=(CFG.rodovia?'BR-'+CFG.rodovia+' · ':'')+'km '+kmTxt(rec.m)+(rec.faixa?' · Faixa '+rec.faixa:'');
-  var l2=dataHoraBR(ts)+(g?' · '+g.lat.toFixed(6)+', '+g.lon.toFixed(6):'');
-  var kb=g?kmBRnow(g):null; if(kb&&kb.d<300) l1+=' · GPS: BR-'+CFG.snvBr+' km '+kmFmt(kb.km);
-  var out=[]; if(CFG.empresa) out.push(CFG.empresa); out.push(l1,l2); if(CFG.legExtra) out.push(CFG.legExtra);
-  return out.join('\n');
+  var out=[dataHoraSeg(ts)];
+  if(g) out.push(utmTxt(g.lat,g.lon));
+  var rod=CFG.rodovia?('BR-'+String(CFG.rodovia).replace(/^BR-?/i,'')):''; var l3=[rod,CFG.empresa].filter(Boolean).join(' '); if(l3) out.push(l3);
+  var lado=rec&&rec.faixa?(rec.faixa==='D'?'LD':rec.faixa==='E'?'LE':rec.faixa):''; var l4=[CFG.legExtra,'TRELIÇA'+(lado?' '+lado:'')].filter(Boolean).join(' - '); out.push(l4);
+  out.push('KM '+kmTxt(rec?rec.m:0));
+  return out.map(function(t){return t.toUpperCase();}).join('\n');
 }
 function loadImg(src){ return new Promise(function(res,rej){ var im=new Image(), u=(src instanceof Blob)?URL.createObjectURL(src):src; im.onload=function(){ if(src instanceof Blob) URL.revokeObjectURL(u); res(im); }; im.onerror=function(){rej(new Error('img'))}; im.src=u; }); }
 function toJpeg(cv,q){ return new Promise(function(res,rej){ cv.toBlob(function(b){ b?res(b):rej(new Error('foto')); },'image/jpeg',q||0.82); }); }
 /* desenha a legenda (e o logo) sobre a foto original */
 function drawCaption(img,cap){
-  var w=img.naturalWidth||img.width, h=img.naturalHeight||img.height;
+  var w=img.naturalWidth||img.width, h=img.naturalHeight||img.height, mn=Math.min(w,h);
   var cv=document.createElement('canvas'); cv.width=w; cv.height=h; var cx=cv.getContext('2d'); cx.drawImage(img,0,0,w,h);
   var lines=String(cap||'').split('\n').map(function(s){return s.trim()}).filter(Boolean);
-  var fs=Math.max(14,Math.round(Math.min(w,h)*0.032)), lh=Math.round(fs*1.3), pad=Math.round(fs*0.6);
-  var pos=CFG.logoPos||'sd', lg=LOGO, lgH=0, lgW=0;
-  if(lg){ lgH=Math.round(Math.min(w,h)*0.13); lgW=Math.round(lgH*(lg.naturalWidth||lg.width)/(lg.naturalHeight||lg.height)); if(lgW>w*0.4){ lgW=Math.round(w*0.4); lgH=Math.round(lgW*(lg.naturalHeight||lg.height)/(lg.naturalWidth||lg.width)); } }
-  var inBar=lg&&pos==='leg', bh=lines.length? Math.max(lines.length*lh+pad*2, inBar?lgH+pad*2:0) : (inBar?lgH+pad*2:0);
-  if(bh){ cx.fillStyle='rgba(0,0,0,0.58)'; cx.fillRect(0,h-bh,w,bh); }
-  cx.fillStyle='#fff'; cx.font='600 '+fs+'px sans-serif'; cx.textBaseline='middle';
-  var tx=pad+(inBar?lgW+pad:0);
-  lines.forEach(function(t,i){ var y=h-bh+pad+lh*i+lh/2; var mw=w-tx-pad; var s=t; while(cx.measureText(s).width>mw && s.length>4) s=s.slice(0,-2); if(s!==t) s=s.slice(0,-1)+'…'; cx.fillText(s,tx,y); });
+  var fs=Math.max(13,Math.round(mn*0.026)), lh=Math.round(fs*1.42), pad=Math.round(fs*0.55), m=Math.round(mn*0.012), rr=Math.round(fs*0.35);
+  cx.font='500 '+fs+'px Roboto, "Segoe UI", Arial, sans-serif'; cx.textBaseline='middle'; cx.textAlign='right';
+  var maxTw=w*0.9-pad*2; lines=lines.map(function(t){ var s=t; while(cx.measureText(s).width>maxTw&&s.length>4) s=s.slice(0,-2); return s===t?t:s.slice(0,-1)+'…'; });
+  var tw=0; lines.forEach(function(t){ tw=Math.max(tw,cx.measureText(t).width); });
+  var bw=Math.round(tw+pad*2), bh=lines.length?Math.round(lines.length*lh+pad*1.2):0, bx=w-m-bw, by=h-m-bh;
+  function rect(x,y,W,H,r){ cx.beginPath(); cx.moveTo(x+r,y); cx.arcTo(x+W,y,x+W,y+H,r); cx.arcTo(x+W,y+H,x,y+H,r); cx.arcTo(x,y+H,x,y,r); cx.arcTo(x,y,x+W,y,r); cx.closePath(); }
+  if(bh){ cx.fillStyle='rgba(30,30,30,0.72)'; rect(bx,by,bw,bh,rr); cx.fill();
+    cx.fillStyle='#fff'; cx.shadowColor='rgba(0,0,0,0.5)'; cx.shadowBlur=Math.round(fs*0.12);
+    lines.forEach(function(t,i){ cx.fillText(t,w-m-pad,by+pad*0.6+lh*i+lh/2); }); cx.shadowBlur=0; }
+  var lg=LOGO;
   if(lg){
-    var x,y,m=Math.round(Math.min(w,h)*0.025);
-    if(inBar){ x=pad; y=h-bh+(bh-lgH)/2; }
-    else { x= pos==='se'? m : w-lgW-m; y=m; cx.fillStyle='rgba(255,255,255,0.85)'; cx.fillRect(x-m/3,y-m/3,lgW+m*2/3,lgH+m*2/3); }
-    cx.drawImage(lg,x,y,lgW,lgH);
+    var lgW0=lg.naturalWidth||lg.width, lgH0=lg.naturalHeight||lg.height, lgH=Math.round(mn*0.085), lgW=Math.round(lgH*lgW0/lgH0);
+    if(lgW>w*0.3){ lgW=Math.round(w*0.3); lgH=Math.round(lgW*lgH0/lgW0); }
+    var pp=Math.round(lgH*0.08), pos=CFG.logoPos||'sd', x,y;
+    if(pos==='leg'){ x=w-m-lgW-pp; y=(bh?by:h-m)-m-lgH-pp*2; } else { x= pos==='se'? m+pp : w-m-lgW-pp; y=m+pp; }
+    cx.fillStyle='#fff'; cx.fillRect(x-pp,y-pp,lgW+pp*2,lgH+pp*2); cx.drawImage(lg,x,y,lgW,lgH);
   }
-  return toJpeg(cv,0.82);
+  return toJpeg(cv,0.85);
 }
 /* foto nova: guarda a original reduzida e a versão com legenda */
 function stampPhoto2(file,rec){
@@ -1267,21 +1281,23 @@ function modStatus(){
   var e=$('#modStatus'); if(!e) return;
   if(MOD){ var sh=(MODINFO&&MODINFO.sheets[MOD.map.sheet||0])||{};
     e.innerHTML='Modelo carregado: <b>'+xe(MOD.nome)+'</b>'+(sh.name?' · aba <b>'+xe(sh.name)+'</b>':'')+' · dados a partir da linha <b>'+MOD.map.first+'</b>, <b>'+MOD.map.linhas+'</b> linhas por página'+((MOD.map.blocos||1)>1?', <b>'+MOD.map.blocos+'</b> páginas por aba':'')+'.';
-    $('#modBtns').style.display=''; $('#xModelo').disabled=false; }
-  else { e.textContent='Nenhum modelo carregado. A planilha sai no padrão ANEXO IV – IGG.'; $('#modBtns').style.display='none'; $('#xModelo').disabled=true; $('#xPadrao').checked=true; }
+    $('#modBtns').style.display=''; }
+  else { e.textContent='Nenhum modelo carregado. A planilha sai no padrão ANEXO IV – IGG.'; $('#modBtns').style.display='none'; $('#xPadrao').checked=true; }
 }
 function openModFiles(){ if(MODF) return Promise.resolve(MODF); return readZip(MOD.bytes).then(function(f){ MODF=f; MODINFO=wbInfo(f); return f; }); }
 function loadModGrid(){ var sh=MODINFO.sheets[MOD.map.sheet||0]; MODGRID=parseGrid(ztxt(MODF,sh.path),MODINFO.ss); }
 function onModelFile(file){
   var fr=new FileReader();
   fr.onload=function(){ var u8=new Uint8Array(fr.result);
+    if(/\.xls$/i.test(file.name)||(u8[0]===0xD0&&u8[1]===0xCF)){ toast('Esse arquivo é .xls (Excel antigo). Abra no Excel e use Salvar como → .xlsx',6000); return; }
+    if(!(u8[0]===0x50&&u8[1]===0x4B)){ toast('Esse arquivo não é uma planilha .xlsx',5000); return; }
     readZip(u8).then(function(f){ var info=wbInfo(f); if(!info.sheets.length) throw new Error('Nenhuma aba encontrada');
       MODF=f; MODINFO=info;
       var best=0,bi=0; info.sheets.forEach(function(s,i){ var g=parseGrid(ztxt(f,s.path)||'',info.ss), m=detectMap(g), n=Object.keys(m.cols).length; if(n>best){best=n;bi=i;} });
       var g=parseGrid(ztxt(f,info.sheets[bi].path),info.ss), map=detectMap(g); map.sheet=bi;
       MOD={nome:file.name,bytes:u8,map:map}; MODGRID=g;
       return putMeta('modelo',MOD).then(function(){ modStatus(); showMapper(); toast('Modelo lido. Confira as colunas.',3500); });
-    }).catch(function(e){ toast('Não consegui ler o modelo: '+(e&&e.message||e),5000); });
+    }).then(function(){ if(MOD){ $('#xModelo').checked=true; } }).catch(function(e){ toast('Não consegui ler o modelo: '+(e&&e.message||e),5000); });
   };
   fr.readAsArrayBuffer(file);
 }
@@ -1338,6 +1354,7 @@ function bindExtra(){
   $('#capAuto').onclick=function(){ $('#capTxt').value=autoCap(cur,Date.now(),gpsNow()); };
   $('#capCancel').onclick=closeCap;
   /* modelo */
+  $('#xModelo').addEventListener('change',function(){ if(this.checked&&!MOD){ $('#xPadrao').checked=true; toast('Primeiro carregue o modelo da empresa',3500); var cd=$('#modStatus'); if(cd) cd.scrollIntoView({behavior:'smooth',block:'center'}); $('#modFile').click(); } });
   $('#modFile').addEventListener('change',function(){ if(this.files[0]) onModelFile(this.files[0]); this.value=''; });
   $('#modEdit').onclick=showMapper;
   $('#modDel').onclick=function(){ if(!confirm('Remover o modelo da empresa? A planilha volta a sair no padrão ANEXO IV.')) return; MOD=null; MODF=null; MODINFO=null; MODGRID=null; putMeta('modelo',null); modStatus(); };
