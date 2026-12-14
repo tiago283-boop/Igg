@@ -199,8 +199,8 @@ table.pv td.hd{background:#fff3cd;font-weight:700}
     <div class="grid2">
       <div><label>Rodovia</label><input data-c="rodovia" type="text" placeholder="ex.: 210/RR"></div>
       <div><label>Subtrecho</label><input data-c="subtrecho" type="text"></div>
-      <div><label>km inicial</label><input data-c="kmIni" type="text" inputmode="decimal"></div>
-      <div><label>km final</label><input data-c="kmFim" type="text" inputmode="decimal"></div>
+      <div><label>km inicial</label><input data-c="kmIni" type="text" inputmode="decimal" placeholder="km onde começa"></div>
+      <div><label>km final</label><input data-c="kmFim" type="text" inputmode="decimal" placeholder="km onde termina"></div>
       <div><label>Código SNV inicial</label><input data-c="snvIni" type="text"></div>
       <div><label>Código SNV final</label><input data-c="snvFim" type="text"></div>
       <div><label>Sentido</label><select data-c="sentido"><option value="">–</option><option>Crescente</option><option>Decrescente</option></select></div>
@@ -403,7 +403,7 @@ function makeZip(files,mime){
 function colN(n){var s='';while(n>0){var m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26);}return s;}
 function colI(s){var n=0;for(var i=0;i<s.length;i++)n=n*26+(s.charCodeAt(i)-64);return n;}
 function xe(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,'');}
-function XSheet(name){this.name=name;this.cells={};this.merges=[];this.cols=[];this.rowH={};this.maxR=0;this.landscape=false;}
+function XSheet(name){this.name=name;this.breaks=[];this.cells={};this.merges=[];this.cols=[];this.rowH={};this.maxR=0;this.landscape=false;}
 XSheet.prototype.set=function(ref,v,s){var m=/^([A-Z]+)(\d+)$/.exec(ref);var r=+m[2],c=colI(m[1]);(this.cells[r]=this.cells[r]||{})[c]={v:v,s:s||0};if(r>this.maxR)this.maxR=r;};
 XSheet.prototype.box=function(a,b,s){var m1=/^([A-Z]+)(\d+)$/.exec(a),m2=/^([A-Z]+)(\d+)$/.exec(b);for(var r=+m1[2];r<=+m2[2];r++)for(var c=colI(m1[1]);c<=colI(m2[1]);c++){var row=(this.cells[r]=this.cells[r]||{});if(!row[c])row[c]={v:null,s:s};else if(!row[c].s)row[c].s=s;if(r>this.maxR)this.maxR=r;}};
 XSheet.prototype.merge=function(a,b){this.merges.push(a+':'+b);};
@@ -422,6 +422,7 @@ XSheet.prototype.xml=function(){
       var x=self.cells[r][c], ref=colN(c)+r, s=x.s?' s="'+x.s+'"':'';
       if(x.v===null||x.v===undefined||x.v==='') o.push('<c r="'+ref+'"'+s+'/>');
       else if(typeof x.v==='number') o.push('<c r="'+ref+'"'+s+'><v>'+x.v+'</v></c>');
+      else if(typeof x.v==='object') o.push('<c r="'+ref+'"'+s+'><f>'+xe(x.v.f)+'</f>'+(typeof x.v.v==='number'?'<v>'+x.v.v+'</v>':'')+'</c>');
       else o.push('<c r="'+ref+'"'+s+' t="inlineStr"><is><t xml:space="preserve">'+xe(x.v)+'</t></is></c>');
     });
     o.push('</row>');
@@ -430,6 +431,7 @@ XSheet.prototype.xml=function(){
   if(this.merges.length){o.push('<mergeCells count="'+this.merges.length+'">');this.merges.forEach(function(m){o.push('<mergeCell ref="'+m+'"/>');});o.push('</mergeCells>');}
   o.push('<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.3" footer="0.3"/>');
   if(this.landscape) o.push('<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>');
+  if(this.breaks.length){ o.push('<rowBreaks count="'+this.breaks.length+'" manualBreakCount="'+this.breaks.length+'">'); this.breaks.forEach(function(b){ o.push('<brk id="'+b+'" max="16383" man="1"/>'); }); o.push('</rowBreaks>'); }
   o.push('</worksheet>');
   return o.join('');
 };
@@ -439,7 +441,7 @@ var XSTYLES='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet 
 '<fonts count="6"><font><sz val="10"/><name val="Times New Roman"/></font><font><b/><sz val="10"/><name val="Times New Roman"/></font><font><b/><sz val="14"/><name val="Times New Roman"/></font><font><sz val="9"/><name val="Times New Roman"/></font><font><sz val="8"/><name val="Times New Roman"/></font><font><b/><sz val="12"/><name val="Times New Roman"/></font></fonts>'+
 '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>'+
 '<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"/><right style="thin"/><top style="thin"/><bottom style="thin"/><diagonal/></border></borders>'+
-'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="15">'+
+'<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="17">'+
 '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'+
 '<xf numFmtId="0" fontId="2" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
 '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>'+
@@ -455,6 +457,8 @@ var XSTYLES='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet 
 '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1" applyAlignment="1"><alignment horizontal="right" vertical="center"/></xf>'+
 '<xf numFmtId="165" fontId="0" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
 '<xf numFmtId="0" fontId="5" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>'+
+'<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center" wrapText="1"/></xf>'+
+'<xf numFmtId="164" fontId="5" fillId="0" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>'+
 '</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>';
 
 function buildWorkbook(sheets){
@@ -519,6 +523,95 @@ function cellVal(ref,col,v){
   if(typeof v==='number') return '><v>'+v+'</v></c>';
   return ' t="inlineStr"><is><t xml:space="preserve">'+xe(v)+'</t></is></c>';
 }
+/* ---- cálculo do IGG por segmento de 1 km (abas no formato da norma) ---- */
+function igTable(w,r,titulo,recs){
+  var c=calcIGG(recs);
+  function r2(x){ return Math.round(x*100)/100; }
+  function t2(x){ return r2(x).toFixed(2).replace('.',','); }
+  w.set('A'+r,titulo,2); w.merge('A'+r,'D'+r);
+  w.set('E'+r,'Nº de estações',12); w.set('F'+r,c.n,11); var nR='$F$'+r; r++;
+  ['Item','Natureza do defeito','Frequência absoluta (FA)','Frequência relativa FR (%)','Fator de ponderação (fp)','Índice de gravidade individual (IGI)','Observações'].forEach(function(h,i){ w.set(colN(i+1)+r,h,3); }); w.rowH[r]=42; r++;
+  var first=r;
+  for(var q=0;q<8;q++){ var it=c.items[q];
+    w.set('A'+r,it.item,6); w.set('B'+r,it.txt,15); w.set('C'+r,it.fa,6);
+    w.set('D'+r,{f:'IF('+nR+'=0,0,C'+r+'*100/'+nR+')',v:r2(it.fr)},8); w.set('E'+r,it.fp,8);
+    w.set('F'+r,{f:'D'+r+'*E'+r,v:r2(it.igi)},8); w.set('G'+r,'',6); r++; }
+  w.set('A'+r,9,6); w.set('B'+r,'Média das flechas TRI e TRE: F (mm)',15); w.set('C'+r,'F =',6); w.set('D'+r,r2(c.F),8); w.set('E'+r,'F×4/3 (máx. 40)',6); w.set('F'+r,{f:'IF(D'+r+'<=30,D'+r+'*4/3,40)',v:r2(c.items[8].igi)},8); w.set('G'+r,'TRI '+t2(c.mTri)+' · TRE '+t2(c.mTre),6); r++;
+  w.set('A'+r,10,6); w.set('B'+r,'Média das variâncias das flechas: FV',15); w.set('C'+r,'FV =',6); w.set('D'+r,r2(c.FV),8); w.set('E'+r,'FV (máx. 50)',6); w.set('F'+r,{f:'IF(D'+r+'<=50,D'+r+',50)',v:r2(c.items[9].igi)},8); w.set('G'+r,'var. TRI '+t2(c.vTri)+' · TRE '+t2(c.vTre),6); r++;
+  w.box('A'+r,'D'+r,3); w.merge('A'+r,'D'+r);
+  w.set('A'+r,'ÍNDICE DE GRAVIDADE GLOBAL – IGG = Σ IGI',3); w.set('E'+r,'IGG =',3); w.set('F'+r,{f:'SUM(F'+first+':F'+(r-1)+')',v:r2(c.igg)},16); w.set('G'+r,c.conceito,3);
+  return {r:r+3,c:c};
+}
+var IGG_NOTA='Conceito: Ótimo 0 < IGG ≤ 20 · Bom 20 < IGG ≤ 40 · Regular 40 < IGG ≤ 80 · Ruim 80 < IGG ≤ 160 · Péssimo IGG > 160. Na mesma estação, FC-3 anula FC-2 e FC-1; FC-2 anula FC-1. Flecha em branco conta como 0.';
+function igCab(w,cfg,titulo){
+  w.landscape=true; w.cols=[[1,1,6],[2,2,44],[3,6,15],[7,7,28]];
+  w.set('A1',titulo,14); w.merge('A1','G1'); w.box('A1','G1',14); w.rowH[1]=24;
+  w.set('A2',['Rodovia: '+(cfg.rodovia?'BR-'+String(cfg.rodovia).replace(/^BR-?/i,''):''),'Subtrecho: '+(cfg.subtrecho||''),'Sentido: '+(cfg.sentido||''),'Avaliador: '+(cfg.avaliador||'')].join('     '),2); w.merge('A2','G2');
+}
+function igSegKm(recs,cfg){
+  var kmI=num(cfg.kmIni), kmF=num(cfg.kmFim), segs={};
+  recs.slice().sort(function(a,b){return a.m-b.m}).forEach(function(x){ var k=Math.floor(x.m/1000+1e-9); (segs[k]=segs[k]||[]).push(x); });
+  return Object.keys(segs).map(Number).sort(function(a,b){return a-b}).map(function(k){
+    var a=k, b=k+1; if(kmI!==null&&kmI>a&&kmI<b) a=kmI; if(kmF!==null&&kmF>a&&kmF<b) b=kmF;
+    if(kmF!==null&&Math.abs(kmF-k)<1e-9) b=kmF;
+    return {k:k,a:a,b:b,list:segs[k]};
+  });
+}
+function kmBR(x){ return x.toFixed(2).replace('.',','); }
+function buildIggSheets(recs,cfg){
+  var segs=igSegKm(recs,cfg), out=[], res=new XSheet('RESUMO IGG POR KM');
+  /* resumo: uma linha por km */
+  res.landscape=true;
+  res.cols=[[1,2,9],[3,3,9],[4,11,7.5],[12,15,8],[16,16,9],[17,17,12]];
+  res.set('A1','RESUMO DO IGG POR SEGMENTO DE 1 km – Norma DNIT 006/2003-PRO',14); res.merge('A1','Q1'); res.box('A1','Q1',14); res.rowH[1]=24;
+  res.set('A2',['Rodovia: '+(cfg.rodovia?'BR-'+String(cfg.rodovia).replace(/^BR-?/i,''):''),'Subtrecho: '+(cfg.subtrecho||''),'Sentido: '+(cfg.sentido||''),'Avaliador: '+(cfg.avaliador||'')].join('     '),2); res.merge('A2','Q2');
+  ['km início','km fim','Nº estações','IGI 1','IGI 2','IGI 3','IGI 4','IGI 5','IGI 6','IGI 7','IGI 8','F (mm)','FV','IGI 9','IGI 10','IGG','Conceito'].forEach(function(h,i){ res.set(colN(i+1)+'4',h,3); });
+  res.rowH[4]=30;
+  var rr=5;
+  /* abas de cálculo: uma a cada 10 km, com uma tabela por km */
+  var blocos={};
+  segs.forEach(function(sg){ var b=Math.floor(sg.k/10)*10; (blocos[b]=blocos[b]||[]).push(sg); });
+  Object.keys(blocos).map(Number).sort(function(a,b){return a-b}).forEach(function(b){
+    var kmF=num(cfg.kmFim), fimB=(kmF!==null&&kmF>b&&kmF<b+10)? String(Math.round(kmF*100)/100).replace('.',',') : (b+10);
+    var w=new XSheet('CÁLCULO IGG KM '+b+'-'+fimB); igCab(w,cfg,'CÁLCULO DO IGG POR SEGMENTO DE 1 km – Norma DNIT 006/2003-PRO');
+    var r=4, nt=0;
+    blocos[b].forEach(function(sg){
+      var t=igTable(w,r,'Segmento km '+kmBR(sg.a)+' a '+kmBR(sg.b),sg.list); r=t.r; var c=t.c; nt++;
+      if(nt%2===0) w.breaks.push(r-2);
+      res.set('A'+rr,sg.a,7); res.set('B'+rr,sg.b,7); res.set('C'+rr,c.n,6);
+      for(var q=0;q<8;q++) res.set(colN(4+q)+rr,Math.round(c.items[q].igi*100)/100,8);
+      res.set('L'+rr,Math.round(c.F*100)/100,8); res.set('M'+rr,Math.round(c.FV*100)/100,8);
+      res.set('N'+rr,Math.round(c.items[8].igi*100)/100,8); res.set('O'+rr,Math.round(c.items[9].igi*100)/100,8);
+      res.set('P'+rr,{f:'SUM(D'+rr+':K'+rr+')+N'+rr+'+O'+rr,v:Math.round(c.igg*100)/100},16); res.set('Q'+rr,c.conceito,6); rr++;
+    });
+    w.set('A'+r,IGG_NOTA,10); w.merge('A'+r,'G'+r); w.rowH[r]=30;
+    out.push(w);
+  });
+  var ct=calcIGG(recs);
+  res.set('A'+rr,'TRECHO TOTAL',3); res.merge('A'+rr,'B'+rr); res.set('B'+rr,'',3); res.set('C'+rr,ct.n,11);
+  for(var q=0;q<8;q++) res.set(colN(4+q)+rr,Math.round(ct.items[q].igi*100)/100,8);
+  res.set('L'+rr,Math.round(ct.F*100)/100,8); res.set('M'+rr,Math.round(ct.FV*100)/100,8); res.set('N'+rr,Math.round(ct.items[8].igi*100)/100,8); res.set('O'+rr,Math.round(ct.items[9].igi*100)/100,8);
+  res.set('P'+rr,{f:'SUM(D'+rr+':K'+rr+')+N'+rr+'+O'+rr,v:Math.round(ct.igg*100)/100},16); res.set('Q'+rr,ct.conceito,3);
+  res.set('A'+(rr+2),'IGI 1 a 8 = FR × fp de cada grupo de defeitos; IGI 9 = F×4/3 (máx. 40); IGI 10 = FV (máx. 50). Cálculo completo de cada km nas abas CÁLCULO IGG. '+IGG_NOTA,10); res.merge('A'+(rr+2),'Q'+(rr+2)); res.rowH[rr+2]=44;
+  return [res].concat(out);
+}
+/* junta os estilos das abas de cálculo (XSTYLES) aos estilos do modelo ANEXO IV */
+function mergeXStyles(st){
+  function cnt(tag,x){ var m=new RegExp('<'+tag+' count="(\\d+)"').exec(x); return m?+m[1]:0; }
+  var fonts=/<fonts[^>]*>([\s\S]*?)<\/fonts>/.exec(XSTYLES)[1], borders=/<borders[^>]*>([\s\S]*?)<\/borders>/.exec(XSTYLES)[1], xfs=/<cellXfs[^>]*>([\s\S]*?)<\/cellXfs>/.exec(XSTYLES)[1];
+  var fOff=cnt('fonts',st), bOff=cnt('borders',st), xOff=cnt('cellXfs',st);
+  var nF=(fonts.match(/<font>/g)||[]).length, nB=(borders.match(/<border>/g)||[]).length, nX=(xfs.match(/<xf /g)||[]).length;
+  xfs=xfs.replace(/<xf ([^>]*?)(\/?)>/g,function(m,a,sl){
+    a=a.replace(/fontId="(\d+)"/,function(z,v){return 'fontId="'+(+v+fOff)+'"'}).replace(/borderId="(\d+)"/,function(z,v){return 'borderId="'+(+v+bOff)+'"'})
+       .replace(/numFmtId="164"/,'numFmtId="301"').replace(/numFmtId="165"/,'numFmtId="302"').replace(/fillId="\d+"/,'fillId="0"').replace(/xfId="\d+"/,'xfId="0"');
+    return '<xf '+a+sl+'>'; });
+  st=st.replace(/<fonts count="\d+"/,'<fonts count="'+(fOff+nF)+'"').replace('</fonts>',fonts+'</fonts>');
+  st=st.replace(/<borders count="\d+"/,'<borders count="'+(bOff+nB)+'"').replace('</borders>',borders+'</borders>');
+  st=st.replace(/<cellXfs count="\d+"/,'<cellXfs count="'+(xOff+nX)+'"').replace('</cellXfs>',xfs+'</cellXfs>');
+  if(/<numFmts /.test(st)) st=st.replace(/<numFmts count="(\d+)"/,function(m,v){return '<numFmts count="'+(+v+2)+'"'}).replace('</numFmts>','<numFmt numFmtId="301" formatCode="0.00"/><numFmt numFmtId="302" formatCode="0.0"/></numFmts>');
+  else st=st.replace('<fonts','<numFmts count="2"><numFmt numFmtId="301" formatCode="0.00"/><numFmt numFmtId="302" formatCode="0.0"/></numFmts><fonts');
+  return {styles:st,off:xOff};
+}
 function sheetNameFor(k,first){ return first? 'ANEXO IV - IGG' : 'A-IV - IGG KM '+k; }
 function buildModelo(recs,cfg){
   var T=getTpl(), DC=['G','H','I','J','K','L','M','N','O','P','Q','R','S','T','U','V','W','X','Y','Z'];
@@ -556,12 +649,18 @@ function buildModelo(recs,cfg){
     if(!nbk) tail=tail.replace(/<rowBreaks[^>]*>\s*<\/rowBreaks>/,'');
     sheets.push({name:sheetNameFor(k,si===0),cut:cut,xml:T.head.replace('§DIM§','B1:AH'+cut)+'<sheetData>'+out.join('')+'</sheetData>'+tail});
   });
+  var MS=mergeXStyles(T.styles), nInv=sheets.length;
+  buildIggSheets(recs,cfg).forEach(function(w){
+    var x=w.xml().replace(/ s="(\d+)"/g,function(m,v){ return ' s="'+(+v+MS.off)+'"'; });
+    sheets.push({name:w.name,cut:0,xml:x});
+  });
   var files=[], ct='', wbs='', rels='', dn='';
   sheets.forEach(function(s,i){
     files.push({name:'xl/worksheets/sheet'+(i+1)+'.xml',data:s.xml});
     ct+='<Override PartName="/xl/worksheets/sheet'+(i+1)+'.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>';
     wbs+='<sheet name="'+xe(s.name)+'" sheetId="'+(i+1)+'" r:id="rId'+(i+1)+'"/>';
     rels+='<Relationship Id="rId'+(i+1)+'" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet'+(i+1)+'.xml"/>';
+    if(i>=nInv) return;
     dn+='<definedName name="_xlnm.Print_Area" localSheetId="'+i+'">\''+xe(s.name)+'\'!$B$1:$AF$'+s.cut+'</definedName>';
     dn+='<definedName name="_xlnm.Print_Titles" localSheetId="'+i+'">\''+xe(s.name)+'\'!$6:$12</definedName>';
   });
@@ -574,7 +673,7 @@ function buildModelo(recs,cfg){
     {name:'_rels/.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'},
     {name:'xl/workbook.xml',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView/></bookViews><sheets>'+wbs+'</sheets><definedNames>'+dn+'</definedNames></workbook>'},
     {name:'xl/_rels/workbook.xml.rels',data:'<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+rels+'</Relationships>'},
-    {name:'xl/styles.xml',data:T.styles},{name:'xl/theme/theme1.xml',data:T.theme},{name:'xl/sharedStrings.xml',data:T.ss}
+    {name:'xl/styles.xml',data:MS.styles},{name:'xl/theme/theme1.xml',data:T.theme},{name:'xl/sharedStrings.xml',data:T.ss}
   );
   return makeZipAsync(files,'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet').then(function(b){ return {blob:b,sobra:sobra}; });
 }
@@ -910,7 +1009,7 @@ var $=function(s){return document.querySelector(s)}, $$=function(s){return Array
 var DBNAME='levantamento_igg_dnit006';
 var db=null, useLS=false;
 var REC={};            // registros em memória: id -> registro
-var CFG={rodovia:'',subtrecho:'',kmIni:'0',kmFim:'102.8',snvIni:'',snvFim:'',sentido:'',pistaTipo:'',avaliador:'',passo:'20',repetir2:false,snvBr:'',brIni:'',kmCal:0,empresa:'',logoPos:'sd',legExtra:'',legPerguntar:false};
+var CFG={rodovia:'',subtrecho:'',kmIni:'',kmFim:'',snvIni:'',snvFim:'',sentido:'',pistaTipo:'',avaliador:'',passo:'20',repetir2:false,snvBr:'',brIni:'',kmCal:0,empresa:'',logoPos:'sd',legExtra:'',legPerguntar:false};
 var cur=null;          // ficha atual
 var curM=0;            // km atual em metros
 var dirty=false, gps=null;
@@ -986,7 +1085,7 @@ function openStation(m){
 function render(){
   $('#kmIn').value=kmTxt(curM);
   var ini=kmToM(CFG.kmIni), fim=kmToM(CFG.kmFim), info='';
-  if(ini!==null&&fim!==null){ var tot=Math.floor((fim-ini)/passo())+1, idx=Math.round((curM-ini)/passo())+1; info='Estação '+idx+' de '+tot; if(curM<ini||curM>fim) info='fora do trecho ('+kmTxt(ini)+' a '+kmTxt(fim)+')'; }
+  if(ini!==null&&fim!==null){ var tot=Math.floor((fim-ini)/passo())+1, idx=Math.round((curM-ini)/passo())+1; info='Estação '+idx+' de '+tot; if(curM<ini||curM>fim) info='fora do trecho ('+kmTxt(ini)+' a '+kmTxt(fim)+')'; } else info='Preencha o km inicial e o final na aba Trecho';
   $('#kmInfo').textContent=info;
   $$('.seg[data-f]').forEach(function(sg){ var f=sg.getAttribute('data-f'); sg.querySelectorAll('button').forEach(function(b){ var v=b.getAttribute('data-v'); b.classList.toggle('on', f==='ok'? !!cur.ok : cur[f]===v); }); });
   $$('#defs button').forEach(function(b){ b.classList.toggle('on', !!cur.def[b.getAttribute('data-c')]); });
