@@ -33,6 +33,7 @@ nav button.on{color:var(--pu);box-shadow:inset 0 3px 0 var(--pu)}
 .lbl{font-size:12px;color:var(--mu);min-width:64px}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button,.def button{border:1px solid var(--ln);background:#fff;border-radius:10px;padding:9px 12px;font-size:15px;font-weight:600;color:var(--tx);min-width:46px}
+.seg button:disabled{opacity:.35}
 .seg button.on,.def button.on{background:var(--sel);color:#fff;border-color:var(--sel)}
 .grp{margin:8px 0}
 .grp .gt{font-size:11px;color:var(--mu);margin-bottom:4px}
@@ -146,7 +147,7 @@ table.pv td.hd{background:#fff3cd;font-weight:700}
     <h3>Acostamento</h3>
     <div class="row"><span class="lbl">Tipo</span><div class="seg" data-f="acTipo"><button data-v="N/E">N/E</button><button data-v="TSD">TSD</button><button data-v="CBUQ">CBUQ</button><button data-v="TSD - CBUQ">TSD - CBUQ</button><button data-v="CONCRETO">CONCRETO</button><button data-v="CALÇADA PASSEIO">CALÇADA</button></div></div>
     <div class="row"><span class="lbl">Estado</span><div class="seg" data-f="acEstado"><button data-v="OK">OK</button><button data-v="N/E">N/E</button><button data-v="RUIM">RUIM</button></div></div>
-    <div class="row"><span class="lbl">Degrau (cm)</span><input id="acDegrau" type="text" inputmode="decimal" style="max-width:120px" autocomplete="off"></div>
+    <div class="row"><span class="lbl">Degrau (cm)</span><div class="seg" data-f="acDegrau"><button data-v="0">0</button><button data-v="5">5</button></div><span id="degNote" style="font-size:13px;color:var(--mu);display:none">sem degrau: tipo e estado N/E</span></div>
   </div>
 
   <div class="card">
@@ -163,7 +164,7 @@ table.pv td.hd{background:#fff3cd;font-weight:700}
     </div>
     <input id="fotoCam" type="file" accept="image/*" capture="environment" class="fin">
     <input id="fotoGal" type="file" accept="image/*" multiple class="fin">
-    <div class="muted">A foto recebe legenda com km, faixa, data e GPS (e o logo, se carregado em Trecho). Toque na foto para editar a legenda.</div>
+    <div class="muted">A foto recebe o logo (se carregado em Trecho) e a legenda com data, UTM, rodovia, serviço e km. Toque na foto para editar a legenda.</div>
     <div class="thumbs" id="thumbs"></div>
   </div>
 
@@ -1089,9 +1090,10 @@ function render(){
   $('#kmInfo').textContent=info;
   $$('.seg[data-f]').forEach(function(sg){ var f=sg.getAttribute('data-f'); sg.querySelectorAll('button').forEach(function(b){ var v=b.getAttribute('data-v'); b.classList.toggle('on', f==='ok'? !!cur.ok : cur[f]===v); }); });
   $$('#defs button').forEach(function(b){ b.classList.toggle('on', !!cur.def[b.getAttribute('data-c')]); });
-  $('#tri').value=cur.tri||''; $('#tre').value=cur.tre||''; $('#acDegrau').value=cur.acDegrau||''; $('#obs').value=cur.obs||'';
+  $('#tri').value=cur.tri||''; $('#tre').value=cur.tre||''; var blq=degBloq(); $$('.seg[data-f=acDegrau] button').forEach(function(b){ b.disabled=blq; }); $('#degNote').style.display=blq?'':'none'; $('#obs').value=cur.obs||'';
   renderStatus(); renderThumbs();
 }
+function degBloq(){ return cur&&cur.acTipo==='N/E'&&cur.acEstado==='N/E'; }
 function renderStatus(){
   var e=$('#stState');
   if(REC[curM] && !dirty){ e.textContent='✓ Estação salva'+(REC[curM].ts?' em '+dataHoraBR(REC[curM].ts):''); e.className='status saved'; }
@@ -1125,7 +1127,7 @@ function buildDefs(){
     h+='<button data-c="'+d.c+'">'+d.c+(d.g>=5?'<sub>('+d.g+')</sub>':'')+'</button>'; });
   $('#defs').innerHTML=h+'</div></div>';
   $('#legend').innerHTML=DEFS.map(function(d){return '<tr><td><b>'+d.c+'</b></td><td>'+d.n+'</td><td>grupo '+d.g+'</td></tr>'}).join('');
-  var q=['SEM ACOSTAMENTO','PERÍMETRO URBANO','PONTE','ACESSO','INTERSEÇÃO','SEM PAVIMENTO','ACOSTAMENTO COM PATOLOGIA','FAIXA ADICIONAL'];
+  var q=['SEM ACOSTAMENTO','PERÍMETRO URBANO','PONTE','ACESSO','INTERSEÇÃO','SEM PAVIMENTO','ACOSTAMENTO COM PATOLOGIA','FAIXA ADICIONAL','RECICLAGEM PISTA','RECICLAGEM ACOSTAMENTO'];
   $('#qobs').innerHTML=q.map(function(t){return '<button data-t="'+t+'">'+t+'</button>'}).join('');
 }
 
@@ -1235,11 +1237,13 @@ function bind(){
     if(dirty) saveCur(); if(v==='lista') renderList(); if(v==='export'){ if(!$('#iDe').value){$('#iDe').value=CFG.kmIni?String(CFG.kmIni).replace('.',','):'';$('#iAte').value=CFG.kmFim?String(CFG.kmFim).replace('.',','):'';} }
     window.scrollTo(0,0); }; });
   $$('.seg[data-f]').forEach(function(sg){ var f=sg.getAttribute('data-f'); sg.addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var v=b.getAttribute('data-v');
+    if(f==='acDegrau'&&degBloq()){ toast('Tipo e estado N/E: não há degrau'); return; }
     if(f==='ok'){ cur.ok=!cur.ok; if(cur.ok) cur.def={}; } else cur[f] = cur[f]===v ? '' : v;
+    if(degBloq()) cur.acDegrau='';
     render(); touch(); }); });
   $('#defs').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var c=b.getAttribute('data-c');
     if(cur.def[c]) delete cur.def[c]; else { cur.def[c]=true; cur.ok=false; } render(); touch(); });
-  ['tri','tre','acDegrau','obs'].forEach(function(id){ $('#'+id).addEventListener('input',function(){ cur[id]=this.value; touch(); }); });
+  ['tri','tre','obs'].forEach(function(id){ $('#'+id).addEventListener('input',function(){ cur[id]=this.value; touch(); }); });
   $('#qobs').addEventListener('click',function(e){ var b=e.target.closest('button'); if(!b) return; var t=b.getAttribute('data-t'); cur.obs = cur.obs ? (cur.obs.indexOf(t)>=0?cur.obs:cur.obs+' - '+t) : t; $('#obs').value=cur.obs; touch(); });
   $('#bPrev').onclick=function(){ (dirty?saveCur():Promise.resolve()).then(function(){ openStation(curM-passo()); }); };
   $('#bNext').onclick=function(){ (dirty?saveCur():Promise.resolve()).then(function(){ openStation(curM+passo()); }); };
