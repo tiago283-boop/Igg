@@ -1207,9 +1207,14 @@ function photoNamesMap(){
 /* ---------- arquivos ---------- */
 function stamp(){ var d=new Date(); function p(x){return (x<10?'0':'')+x;} return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes()); }
 function download(blob,name){ var a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click(); setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000); toast('Arquivo salvo: '+name+' (pasta Downloads)',3500); }
+/* o Chrome do Android diz que aceita .xlsx/.zip/.json no canShare, mas recusa no share ("Permission denied") */
+function podeEnviar(f){ try{
+  if(!(navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}))) return false;
+  if(window.AndroidIGG||!/Android/i.test(navigator.userAgent)) return true;
+  return /\.(txt|csv|pdf|jpe?g|png|webp)$/i.test(f.name); }catch(e){ return false; } }
 function share(blob,name){
   var f; try{ f=new File([blob],name,{type:blob.type}); }catch(e){ return download(blob,name); }
-  if(navigator.canShare && navigator.canShare({files:[f]})){ navigator.share({files:[f],title:name}).catch(function(){}); }
+  if(podeEnviar(f)){ navigator.share({files:[f],title:name}).catch(function(e){ if(e&&e.name==='AbortError') return; download(blob,name); }); }
   else download(blob,name);
 }
 function recsList(){ return Object.keys(REC).map(function(k){return REC[k]}); }
@@ -1339,7 +1344,7 @@ function bind(){
   var SH=null;
   function shReset(){ SH=null; $('#bShGo').style.display='none'; $('#bShPrep').style.display=''; $('#shInfo').textContent=''; }
   ['shXlsx','shApoio','shBk','shFotos'].forEach(function(id){ $('#'+id).addEventListener('change',shReset); });
-  function okShare(f){ try{ return !!(navigator.canShare&&navigator.canShare({files:[f]})); }catch(e){ return false; } }
+  var okShare=podeEnviar;
   $('#bShPrep').onclick=function(){
     if(!Object.keys(REC).length) return toast('Nenhum registro ainda');
     var want={x:$('#shXlsx').checked,a:$('#shApoio').checked,b:$('#shBk').checked,f:$('#shFotos').checked};
@@ -1370,7 +1375,7 @@ function bind(){
     if(ok.length){
       var data={files:ok,title:'Levantamento IGG',text:'Levantamento IGG'+(CFG.rodovia?' – BR-'+String(CFG.rodovia).replace(/^BR-?/i,''):'')+' – '+stamp()};
       var pr; try{ pr=navigator.share(data); }catch(e){ pr=Promise.reject(e); }
-      pr.then(function(){ toast('Enviado',2500); shReset(); },function(e){ if(e&&e.name==='AbortError') return; toast('Não foi possível compartilhar: '+(e&&e.message||e),5000); });
+      pr.then(function(){ toast('Enviado',2500); shReset(); },function(e){ if(e&&e.name==='AbortError') return; ok.forEach(function(f,i){ setTimeout(function(){ download(f,f.name); },300*(i+no.length)); }); setTimeout(function(){ toast('O celular não deixou enviar direto. Os arquivos foram salvos em Downloads.',6000); },300*(ok.length+no.length)+200); shReset(); });
     }
     no.forEach(function(f,i){ setTimeout(function(){ download(f,f.name); },300*i); });
     if(!ok.length) shReset();
