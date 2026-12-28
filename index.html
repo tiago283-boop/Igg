@@ -34,6 +34,7 @@ nav button.on{color:var(--pu);box-shadow:inset 0 3px 0 var(--pu)}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
 .seg button,.def button{border:1px solid var(--ln);background:#fff;border-radius:10px;padding:9px 12px;font-size:15px;font-weight:600;color:var(--tx);min-width:46px}
 .seg button:disabled{opacity:.35}
+.dev{text-align:center;font-size:12.5px;color:var(--mu);margin:18px 0 6px}
 .seg button.on,.def button.on{background:var(--sel);color:#fff;border-color:var(--sel)}
 .grp{margin:8px 0}
 .grp .gt{font-size:11px;color:var(--mu);margin-bottom:4px}
@@ -240,10 +241,21 @@ table.pv td.hd{background:#fff3cd;font-weight:700}
       • A planilha Excel sai no padrão ANEXO IV - IGG (uma aba a cada 10 km, 25 linhas por folha) ou no modelo da sua empresa, carregado em Exportar.
     </div>
   </div>
+  <div class="dev">App Levantamento IGG · Desenvolvido por <b>Tiago Souza Vieira</b></div>
 </section>
 
 <!-- ============ EXPORTAR ============ -->
 <section id="v-export" class="view">
+  <div class="card" id="shCard">
+    <h3>📤 Compartilhar dados</h3>
+    <div class="muted">Envia direto pelo WhatsApp, Drive, e-mail… sem precisar baixar primeiro. Escolha o que vai junto:</div>
+    <div class="row chk"><input type="checkbox" id="shXlsx" checked><label for="shXlsx">Planilha IGG (Excel)</label></div>
+    <div class="row chk"><input type="checkbox" id="shApoio" checked><label for="shApoio">Planilha de apoio (GPS e fotos)</label></div>
+    <div class="row chk"><input type="checkbox" id="shBk" checked><label for="shBk">Backup dos dados</label></div>
+    <div class="row chk"><input type="checkbox" id="shFotos"><label for="shFotos">Fotos (todas, em JPG)</label></div>
+    <div class="row"><button class="btn dark" id="bShPrep">Preparar arquivos</button><button class="btn dark" id="bShGo" style="display:none">📤 Enviar agora</button></div>
+    <div id="shInfo" class="muted" style="margin-top:6px"></div>
+  </div>
   <div class="card">
     <h3>Planilha Excel</h3>
     <div class="opt"><input type="radio" name="xmod" id="xPadrao" checked><label for="xPadrao">Padrão ANEXO IV – IGG (DNIT 006/2003), abas a cada 10 km</label></div>
@@ -264,7 +276,7 @@ table.pv td.hd{background:#fff3cd;font-weight:700}
     <div class="muted">Salve o backup todo dia. Ao carregar um backup, os registros são <b>juntados</b>; na mesma estação, vale a versão mais recente.</div>
     <div class="row chk"><input type="checkbox" id="bkFotos"><label for="bkFotos">Incluir fotos no backup (arquivo fica grande)</label></div>
     <div class="row"><button class="btn dark" id="bBackup">⬇ Salvar backup</button><button class="btn" id="bBackupShare">Compartilhar backup</button>
-      <label class="btn">⬆ Carregar backup<input id="restore" type="file" accept=".json,application/json" hidden></label></div>
+      <label class="btn">⬆ Carregar backup<input id="restore" type="file" accept=".json,.txt,application/json,text/plain" hidden></label></div>
   </div>
   <div class="card">
     <h3>Fotos (.zip)</h3>
@@ -288,6 +300,7 @@ table.pv td.hd{background:#fff3cd;font-weight:700}
     <div class="muted">Salve um backup antes. Apaga todos os registros e fotos deste celular.</div>
     <div class="row"><input id="delTxt" type="text" placeholder="digite APAGAR" style="max-width:180px"><button class="btn red" id="bWipe">Apagar tudo</button></div>
   </div>
+  <div class="dev">App Levantamento IGG · Desenvolvido por <b>Tiago Souza Vieira</b></div>
 </section>
 
 <!-- ============ MODELO (ajuste de colunas) ============ -->
@@ -1279,7 +1292,7 @@ function bind(){
   $('#bXlsxShare').onclick=function(){ if(!Object.keys(REC).length) return toast('Nenhum registro ainda'); excelBlobSel().then(function(b){ share(b,excelNameSel()); }).catch(function(e){ toast('Erro ao gerar: '+(e&&e.message||e),5000); }); };
   $('#bApoio').onclick=function(){ if(!Object.keys(REC).length) return toast('Nenhum registro ainda'); download(apoioBlob(),'APOIO_GPS_FOTOS_IGG_'+stamp()+'.xlsx'); };
   $('#bBackup').onclick=function(){ toast('Gerando backup…'); backupBlob($('#bkFotos').checked).then(function(b){ download(b,'backup_IGG_'+stamp()+'.json'); }); };
-  $('#bBackupShare').onclick=function(){ backupBlob($('#bkFotos').checked).then(function(b){ share(b,'backup_IGG_'+stamp()+'.json'); }); };
+  $('#bBackupShare').onclick=function(){ backupBlob($('#bkFotos').checked).then(function(b){ share(new Blob([b],{type:'text/plain'}),'backup_IGG_'+stamp()+'.txt'); }); };
   $('#restore').addEventListener('change',function(){ if(this.files[0]) restore(this.files[0]); this.value=''; });
   function zipFotos(cb){ var a=kmToM($('#zDe').value), b=kmToM($('#zAte').value), names=photoNamesMap(), list=[];
     recsList().filter(function(r){return (a===null||r.m>=a)&&(b===null||r.m<=b)}).forEach(function(r){ (r.fotos||[]).forEach(function(fid,i){ list.push([fid,names[r.id][i]]); }); });
@@ -1288,6 +1301,46 @@ function bind(){
     list.reduce(function(p,x){ return p.then(function(){ return getFoto(x[0]).then(function(f){ if(f&&f.blob) return f.blob.arrayBuffer().then(function(ab){ files.push({name:x[1],data:new Uint8Array(ab)}); }); }); }); },Promise.resolve())
       .then(function(){ cb(makeZip(files),'FOTOS_IGG_'+(a!==null?'km'+kmTxt(a):'')+(b!==null?'-'+kmTxt(b):'')+'_'+stamp()+'.zip'); });
   }
+  /* ---- compartilhar dados direto (Web Share) ---- */
+  var SH=null;
+  function shReset(){ SH=null; $('#bShGo').style.display='none'; $('#bShPrep').style.display=''; $('#shInfo').textContent=''; }
+  ['shXlsx','shApoio','shBk','shFotos'].forEach(function(id){ $('#'+id).addEventListener('change',shReset); });
+  function okShare(f){ try{ return !!(navigator.canShare&&navigator.canShare({files:[f]})); }catch(e){ return false; } }
+  $('#bShPrep').onclick=function(){
+    if(!Object.keys(REC).length) return toast('Nenhum registro ainda');
+    var want={x:$('#shXlsx').checked,a:$('#shApoio').checked,b:$('#shBk').checked,f:$('#shFotos').checked};
+    if(!want.x&&!want.a&&!want.b&&!want.f) return toast('Marque pelo menos um item');
+    $('#shInfo').textContent='Preparando arquivos…'; $('#bShPrep').disabled=true;
+    var files=[], st=stamp();
+    function add(blob,name,type){ files.push(new File([blob],name,{type:type||blob.type||'application/octet-stream'})); }
+    var p=Promise.resolve();
+    if(want.x) p=p.then(function(){ return excelBlobSel().then(function(b){ add(b,excelNameSel(),'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); }); });
+    if(want.a) p=p.then(function(){ add(apoioBlob(),'APOIO_GPS_FOTOS_IGG_'+st+'.xlsx','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'); });
+    if(want.b) p=p.then(function(){ return backupBlob(false).then(function(b){ add(b,'backup_IGG_'+st+'.txt','text/plain'); }); });
+    if(want.f) p=p.then(function(){ var names=photoNamesMap(), list=[];
+      recsList().sort(function(a,b){return a.m-b.m}).forEach(function(r){ (r.fotos||[]).forEach(function(fid,i){ list.push([fid,names[r.id][i]]); }); });
+      return list.reduce(function(q,x){ return q.then(function(){ return getFoto(x[0]).then(function(f){ if(f&&f.blob) add(f.blob,x[1],'image/jpeg'); }); }); },Promise.resolve()); });
+    p.then(function(){
+      var ok=files.filter(okShare), no=files.filter(function(f){return !okShare(f)});
+      SH={ok:ok,no:no}; $('#bShPrep').disabled=false;
+      if(!navigator.share){ SH.ok=[]; SH.no=files; }
+      var txt=files.length+' arquivo(s) pronto(s).';
+      if(SH.no.length&&SH.ok.length) txt+=' '+SH.no.length+' deles ('+SH.no.map(function(f){return f.name.split('.').pop().toUpperCase()}).filter(function(v,i,a){return a.indexOf(v)===i}).join(', ')+') este celular não deixa enviar direto: vão ser salvos em Downloads.';
+      else if(SH.no.length) txt+=' Este celular não deixa o navegador enviar esses arquivos direto: eles vão ser salvos em Downloads para você enviar de lá.';
+      $('#shInfo').textContent=txt; $('#bShPrep').style.display='none'; $('#bShGo').style.display='';
+    }).catch(function(e){ $('#bShPrep').disabled=false; $('#shInfo').textContent=''; toast('Erro ao preparar: '+(e&&e.message||e),5000); });
+  };
+  $('#bShGo').onclick=function(){
+    if(!SH) return;
+    var ok=SH.ok, no=SH.no;
+    if(ok.length){
+      var data={files:ok,title:'Levantamento IGG',text:'Levantamento IGG'+(CFG.rodovia?' – BR-'+String(CFG.rodovia).replace(/^BR-?/i,''):'')+' – '+stamp()};
+      var pr; try{ pr=navigator.share(data); }catch(e){ pr=Promise.reject(e); }
+      pr.then(function(){ toast('Enviado',2500); shReset(); },function(e){ if(e&&e.name==='AbortError') return; toast('Não foi possível compartilhar: '+(e&&e.message||e),5000); });
+    }
+    no.forEach(function(f,i){ setTimeout(function(){ download(f,f.name); },300*i); });
+    if(!ok.length) shReset();
+  };
   $('#bZip').onclick=function(){ zipFotos(download); };
   $('#bZipShare').onclick=function(){ zipFotos(share); };
   $('#bIgg').onclick=renderIGG;
